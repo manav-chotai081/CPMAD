@@ -1,0 +1,40 @@
+00:00 +0: loading D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart
+00:00 +0: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q1 TC-G1.1 topExpensive returns the most expensive first
+00:00 +1: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q1 TC-G1.2 topExpensive edge cases, input not changed
+00:00 +2: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q1 TC-G1.3 averagePrice of the loaded prices
+00:00 +3: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q1 TC-G1.4 averagePrice of an empty list is 0
+00:00 +4: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q1 TC-G1.5 averagePrice passes the loader error on
+00:00 +5: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q2 TC-G2.1 widget compiles and renders
+00:00 +6: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/widget_test.dart: Counter increments smoke test
+00:00 +7: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q2 TC-G2.2 checkbox updates the screen at once
+00:00 +8: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q2 TC-G2.3 filter "Done" shows only done items
+00:00 +9: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q2 TC-G2.4 filters "Open" and "All"
+00:01 +10: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q3-A TC-G3A.1 tap opens the detail screen with the item
+00:01 +11: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q3-A TC-G3A.2 detail screen has a Switch with the item state
+00:01 +12: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q3-A TC-G3A.3 Save returns to the list with the new state
+00:01 +13: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q3-A TC-G3A.4 the summary line shows the saved change
+00:01 +14: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q3-B TC-G3B.1 bottom navigation with three items
+00:02 +15: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q3-B TC-G3B.2 changes survive a tab change
+00:02 +16: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q3-B TC-G3B.3 named routes, home is not used
+00:02 +17: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q3-B TC-G3B.4 the info icon opens About by name and back works
+00:02 +18: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q4-A TC-G4A.1 GridView with two columns
+00:02 +19: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q4-A TC-G4A.2 one card with the name per item
+00:02 +20: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q4-A TC-G4A.3 price badge is placed on a Stack
+00:02 +21: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q4-A TC-G4A.4 check icon only for done items
+00:02 +22: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q4-B TC-G4B.1 CustomScrollView with a pinned SliverAppBar
+00:02 +23: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q4-B TC-G4B.2 SliverList shows every item
+00:02 +24: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q4-B TC-G4B.3 header with the counts
+00:02 +25: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q4-B TC-G4B.4 one chip per category
+00:02 +26: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-A TC-G5A.1 fetchProducts parses the list
+00:02 +27: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-A TC-G5A.2 fetchProducts throws on a bad status
+00:02 +28: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-A TC-G5A.3 addProduct sends POST with a JSON body
+00:02 +29: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-A TC-G5A.4 screen: spinner, list, error and Retry
+00:02 +30: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-A TC-G5A.5 screen: add a product
+00:03 +31: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-A TC-G5A.6 screen: server error on add
+00:03 +32: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-B TC-G5B.1 fetchProducts parses the list
+00:03 +33: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-B TC-G5B.2 fetchProducts throws on a bad status
+00:03 +34: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-B TC-G5B.3 updateProduct sends PUT to the product URL
+00:03 +35: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-B TC-G5B.4 screen: spinner, list, error and Retry
+00:03 +36: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-B TC-G5B.5 screen: edit a product
+00:03 +37: D:/ict/sem5/CPMAD/Practical exam 4/upload/budgetbuddy_starter/budgetbuddy_starter/test/budgetbuddy_test.dart: Q5-B TC-G5B.6 screen: server error on edit
+00:03 +38: All tests passed!

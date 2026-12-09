@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "975296395936",
+    "project_id": "experiment-11-student-portal",
+    "storage_bucket": "experiment-11-student-portal.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:975296395936:android:9e2e22e45fb4d410e727c5",
+        "android_client_info": {
+          "package_name": "com.example.chat_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "975296395936-2od1k350uin9p90j6ktp4r7c86u2958a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKp4FPny3fMgva1yHes6DRFvMaONFKjMU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "975296395936-2od1k350uin9p90j6ktp4r7c86u2958a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:975296395936:android:2b6e6ec4a766870ae727c5",
+        "android_client_info": {
+          "package_name": "com.example.student_management_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "975296395936-2od1k350uin9p90j6ktp4r7c86u2958a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKp4FPny3fMgva1yHes6DRFvMaONFKjMU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "975296395936-2od1k350uin9p90j6ktp4r7c86u2958a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

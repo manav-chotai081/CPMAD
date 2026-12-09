@@ -1,0 +1,196 @@
+00:00 +0: loading D:/ict/sem5/CPMAD/Practical exam 5/CPMAD exam 5/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart
+00:00 +0: Q1 TC-H1.1 cheapestOpen returns the cheapest open item
+00:00 +1: Q1 TC-H1.2 cheapestOpen returns null without open items
+00:00 +2: Q1 TC-H1.3 checkbox updates the screen at once
+00:00 +3: Q1 TC-H1.4 filters Done, Open and All show the right items
+00:01 +4: Q2 TC-H2.1 tap opens the detail screen with the item
+00:01 +5: Q2 TC-H2.2 detail screen: Switch with the item state and Save
+00:01 +6: Q2 TC-H2.3 Save returns to the list with the new state
+00:01 +7: Q2 TC-H2.4 saveDone writes the names of the done items
+00:01 +8: Q2 TC-H2.5 loadDone applies the saved names; no saved data changes nothing
+00:01 +9: Q2 TC-H2.6 screen saves on every change and restores on start
+00:02 +10: Q3-A TC-H3A.1 GridView with two columns
+00:02 +11: Q3-A TC-H3A.2 one card with the name per item
+00:02 +12: Q3-A TC-H3A.3 price badge is placed on a Stack
+00:02 +13: Q3-A TC-H3A.4 check icon only for done items
+00:02 +14: Q3-B TC-H3B.1 CustomScrollView with a pinned SliverAppBar
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following StateError was thrown running a test:
+Bad state: No element
+
+When the exception was thrown, this was the stack:
+#0      Iterable.single (dart:core/iterable.dart:694:25)
+#1      WidgetController.widget (package:flutter_test/src/controller.dart:828:30)
+#2      main.<anonymous closure>.<anonymous closure> (file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart:255:26)
+<asynchronous suspension>
+#3      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#4      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  TC-H3B.1 CustomScrollView with a pinned SliverAppBar
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +14 -1: Q3-B TC-H3B.1 CustomScrollView with a pinned SliverAppBar [E]
+  Test failed. See exception logs above.
+  The test description was: TC-H3B.1 CustomScrollView with a pinned SliverAppBar
+  
+00:02 +14 -1: Q3-B TC-H3B.2 SliverList shows every item
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TypeWidgetFinder:<Found 0 widgets with type "SliverList": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart:261:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart line 261
+The test description was:
+  TC-H3B.2 SliverList shows every item
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +14 -2: Q3-B TC-H3B.2 SliverList shows every item [E]
+  Test failed. See exception logs above.
+  The test description was: TC-H3B.2 SliverList shows every item
+  
+00:02 +14 -2: Q3-B TC-H3B.3 header with the counts
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TypeWidgetFinder:<Found 0 widgets with type "SliverToBoxAdapter": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart:269:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart line 269
+The test description was:
+  TC-H3B.3 header with the counts
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +14 -3: Q3-B TC-H3B.3 header with the counts [E]
+  Test failed. See exception logs above.
+  The test description was: TC-H3B.3 header with the counts
+  
+00:02 +14 -3: Q3-B TC-H3B.4 one chip per category
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly 3 matching candidates
+  Actual: _TypeWidgetFinder:<Found 0 widgets with type "Chip": []>
+   Which: means none were found but some were expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart:275:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart line 275
+The test description was:
+  TC-H3B.4 one chip per category
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +14 -4: Q3-B TC-H3B.4 one chip per category [E]
+  Test failed. See exception logs above.
+  The test description was: TC-H3B.4 one chip per category
+  
+00:02 +14 -4: Q4-A TC-H4A.1 fetchProducts parses the list
+00:02 +15 -4: Q4-A TC-H4A.2 fetchProducts throws on a bad status
+00:02 +16 -4: Q4-A TC-H4A.3 addProduct sends POST with a JSON body
+00:02 +17 -4: Q4-A TC-H4A.4 screen: spinner, list, error and Retry
+00:02 +18 -4: Q4-A TC-H4A.5 screen: add a product
+00:03 +19 -4: Q4-A TC-H4A.6 screen: server error on add
+00:03 +20 -4: Q4-B TC-H4B.1 fetchProducts parses the list
+00:03 +21 -4: Q4-B TC-H4B.2 fetchProducts throws on a bad status
+00:03 +22 -4: Q4-B TC-H4B.3 updateProduct sends PUT to the product URL
+00:03 +22 -5: Q4-B TC-H4B.3 updateProduct sends PUT to the product URL [E]
+  Bad state: No element
+  dart:core                         Iterable.single
+  test\tripbudget_test.dart 376:40  main.<fn>.<fn>
+  
+00:03 +22 -5: Q4-B TC-H4B.4 screen: spinner, list, error and Retry
+00:03 +23 -5: Q4-B TC-H4B.5 screen: edit a product
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Edit product": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart:397:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart line 397
+The test description was:
+  TC-H4B.5 screen: edit a product
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +23 -6: Q4-B TC-H4B.5 screen: edit a product [E]
+  Test failed. See exception logs above.
+  The test description was: TC-H4B.5 screen: edit a product
+  
+00:03 +23 -6: Q4-B TC-H4B.6 screen: server error on edit
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following StateError was thrown running a test:
+Bad state: No element
+
+When the exception was thrown, this was the stack:
+#0      Iterable.single (dart:core/iterable.dart:694:25)
+#1      WidgetController.state (package:flutter_test/src/controller.dart:932:42)
+#2      WidgetTester.showKeyboard.<anonymous closure> (package:flutter_test/src/widget_tester.dart:1125:42)
+#5      TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#6      WidgetTester.showKeyboard (package:flutter_test/src/widget_tester.dart:1124:27)
+#7      WidgetTester.enterText.<anonymous closure> (package:flutter_test/src/widget_tester.dart:1160:13)
+#10     TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#11     WidgetTester.enterText (package:flutter_test/src/widget_tester.dart:1159:27)
+#12     main.<anonymous closure>.<anonymous closure> (file:///D:/ict/sem5/CPMAD/Practical%20exam%205/CPMAD%20exam%205/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart:415:20)
+<asynchronous suspension>
+#13     testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#14     TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1952:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 5 frames from dart:async and package:stack_trace)
+
+The test description was:
+  TC-H4B.6 screen: server error on edit
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +23 -7: Q4-B TC-H4B.6 screen: server error on edit [E]
+  Test failed. See exception logs above.
+  The test description was: TC-H4B.6 screen: server error on edit
+  
+00:03 +23 -7: Some tests failed.
+
+Failing tests:
+  D:/ict/sem5/CPMAD/Practical exam 5/CPMAD exam 5/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart: Q3-B TC-H3B.1 CustomScrollView with a pinned SliverAppBar
+  D:/ict/sem5/CPMAD/Practical exam 5/CPMAD exam 5/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart: Q3-B TC-H3B.2 SliverList shows every item
+  D:/ict/sem5/CPMAD/Practical exam 5/CPMAD exam 5/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart: Q3-B TC-H3B.3 header with the counts
+  D:/ict/sem5/CPMAD/Practical exam 5/CPMAD exam 5/upload/tripbudget_starter/tripbudget_starter/test/tripbudget_test.dart: Q3-B TC-H3B.4 one chip per category
+  ... and 3 more

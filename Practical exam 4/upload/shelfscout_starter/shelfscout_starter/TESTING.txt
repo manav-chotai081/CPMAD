@@ -1,0 +1,12 @@
+Set F - shelfscout (starter)
+
+Setup:   flutter create .   then   flutter pub get
+Run one question while you work:   flutter test --plain-name "Q3-A"
+   groups: Q1 Q2 Q3-A Q3-B Q4-A Q4-B Q5-A Q5-B  (only your options count)
+Before submission (all tests, output saved in test_report.txt):
+   run_tests.sh   (Linux/macOS)      run_tests.bat   (Windows)
+   or: flutter test --reporter expanded > test_report.txt
+Then fill Test_Report_SetF.docx and submit: lib folder + test_report.txt + report.
+Do NOT edit the files in test/.
+Q2-A preview: flutter run -t lib/q2_preview.dart
+Product API (http only): https://dummyjson.com - change ProductApi(baseUrl: ...) for a local server.

@@ -1,0 +1,13 @@
+Set H - tripbudget (starter)
+
+Setup:   flutter create .   then   flutter pub get
+Run one question while you work:
+   flutter test test/tripbudget_test.dart --plain-name "Q3-A"
+   groups: Q1 Q2 Q3-A Q3-B Q4-A Q4-B   (only your options of Q3 and Q4 count)
+Before submission (all tests, output saved in test_report.txt):
+   run_tests.sh   (Linux/macOS)      run_tests.bat   (Windows)
+   or: flutter test test/tripbudget_test.dart --reporter expanded > test_report.txt
+Then fill Test_Report_SetH.docx and submit: lib folder + test_report.txt + report.
+Do NOT edit the files in test/.  If flutter test reports "Couldn't find constructor 'MyApp'"
+delete test/widget_test.dart or run only test/tripbudget_test.dart as shown above.
+Product API (http only): https://dummyjson.com - change ProductApi(baseUrl: ...) for a local server.
