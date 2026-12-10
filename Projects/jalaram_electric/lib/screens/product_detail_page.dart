@@ -17,10 +17,47 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Timer? _autoScrollTimer;
   String _selectedGauge = '1';
   String _selectedCore = '1';
+  bool _showMoreDetails = false;
 
   static const Color navyBlue = Color(0xFF001F54);
   static const List<String> _gauges = ['0.75', '1', '1.5', '2', '2.5'];
   static const List<String> _cores = ['1', '2', '3'];
+
+  static const Map<String, double> _gaugeMultiplier = {
+    '0.75': 0.8,
+    '1': 1.0,
+    '1.5': 1.35,
+    '2': 1.65,
+    '2.5': 2.0,
+  };
+
+  static const Map<String, double> _coreMultiplier = {
+    '1': 1.0,
+    '2': 1.5,
+    '3': 2.0,
+  };
+
+  bool get _isWire => widget.product.category == 'Wires & Cables';
+
+  String _formatPrice(String rawPrice, double factor) {
+    final numeric = int.tryParse(rawPrice.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    final adjusted = (numeric * factor).round();
+    return '₹$adjusted';
+  }
+
+  String get _displayPrice {
+    if (!_isWire) return widget.product.price;
+    final factor = (_gaugeMultiplier[_selectedGauge] ?? 1.0) *
+        (_coreMultiplier[_selectedCore] ?? 1.0);
+    return _formatPrice(widget.product.price, factor);
+  }
+
+  String get _displayMrp {
+    if (!_isWire) return widget.product.mrp;
+    final factor = (_gaugeMultiplier[_selectedGauge] ?? 1.0) *
+        (_coreMultiplier[_selectedCore] ?? 1.0);
+    return _formatPrice(widget.product.mrp, factor);
+  }
 
   @override
   void initState() {
@@ -43,6 +80,89 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     _autoScrollTimer?.cancel();
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _openFullScreenImage(int initialIndex) {
+    final images = widget.product.images;
+    final controller = PageController(initialPage: initialIndex);
+    int activeIndex = initialIndex;
+
+    showDialog(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              PageView.builder(
+                controller: controller,
+                itemCount: images.length,
+                onPageChanged: (idx) => setDialogState(() => activeIndex = idx),
+                itemBuilder: (context, index) => Center(
+                  child: InteractiveViewer(
+                    minScale: 0.8,
+                    maxScale: 4.0,
+                    child: Image.network(
+                      images[index],
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.electrical_services,
+                        size: 96,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (images.length > 1) ...[
+                Positioned(
+                  left: 16,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: IconButton(
+                      icon: const Icon(Icons.chevron_left, color: Colors.white, size: 40),
+                      onPressed: activeIndex > 0
+                          ? () => controller.previousPage(
+                                duration: const Duration(milliseconds: 250),
+                                curve: Curves.easeInOut,
+                              )
+                          : null,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 16,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: IconButton(
+                      icon: const Icon(Icons.chevron_right, color: Colors.white, size: 40),
+                      onPressed: activeIndex < images.length - 1
+                          ? () => controller.nextPage(
+                                duration: const Duration(milliseconds: 250),
+                                curve: Curves.easeInOut,
+                              )
+                          : null,
+                    ),
+                  ),
+                ),
+              ],
+              Positioned(
+                top: 24,
+                right: 24,
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -79,13 +199,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     itemCount: product.images.length,
                     onPageChanged: (index) => setState(() => _currentPage = index),
                     itemBuilder: (context, index) {
-                      return Container(
-                        color: Colors.grey.shade100,
-                        child: Image.network(
-                          product.images[index],
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const Center(
-                            child: Icon(Icons.electrical_services, size: 72, color: navyBlue),
+                      return GestureDetector(
+                        onTap: () => _openFullScreenImage(index),
+                        child: Container(
+                          color: Colors.grey.shade100,
+                          child: Image.network(
+                            product.images[index],
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Center(
+                              child: Icon(Icons.electrical_services, size: 72, color: navyBlue),
+                            ),
                           ),
                         ),
                       );
@@ -209,7 +332,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        product.price,
+                        _displayPrice,
                         style: const TextStyle(
                           color: navyBlue,
                           fontSize: 26,
@@ -218,7 +341,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        'M.R.P: ${product.mrp}',
+                        'M.R.P: $_displayMrp',
                         style: TextStyle(
                           color: Colors.grey.shade600,
                           fontSize: 14,
@@ -319,6 +442,61 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       color: navyBlue.withValues(alpha: 0.85),
                       fontSize: 14,
                       height: 1.5,
+                    ),
+                  ),
+                  if (_showMoreDetails) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: navyBlue.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: navyBlue.withValues(alpha: 0.15)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Category: ${product.category}',
+                            style: const TextStyle(color: navyBlue, fontSize: 13),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Rating: ${product.rating} ★ (${product.reviews} reviews)',
+                            style: const TextStyle(color: navyBlue, fontSize: 13),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Warranty: 1 Year Manufacturer Warranty',
+                            style: TextStyle(color: navyBlue, fontSize: 13),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Quality: ISI Certified & Flame Retardant',
+                            style: TextStyle(color: navyBlue, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        setState(() => _showMoreDetails = !_showMoreDetails);
+                      },
+                      icon: Icon(
+                        _showMoreDetails ? Icons.expand_less : Icons.expand_more,
+                        color: navyBlue,
+                      ),
+                      label: Text(
+                        _showMoreDetails ? 'Less Details' : 'More Details',
+                        style: const TextStyle(
+                          color: navyBlue,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),

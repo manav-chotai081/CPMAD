@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 
 class UserAccount {
   final String email;
-  final String name;
+  final String firstName;
+  final String lastName;
   final String mobile;
   final String gender;
   final String dob;
@@ -13,7 +14,8 @@ class UserAccount {
 
   const UserAccount({
     required this.email,
-    this.name = '',
+    this.firstName = '',
+    this.lastName = '',
     this.mobile = '',
     this.gender = '',
     this.dob = '',
@@ -21,10 +23,18 @@ class UserAccount {
     this.customerType = '',
   });
 
+  String get name => '$firstName $lastName'.trim();
+
   factory UserAccount.fromMap(Map<String, dynamic> map, String fallbackEmail) {
+    final legacyName = (map['name'] as String?) ?? '';
+    final parts = legacyName.trim().split(RegExp(r'\s+'));
+    final fallbackFirst = parts.isNotEmpty ? parts.first : '';
+    final fallbackLast = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+
     return UserAccount(
       email: (map['email'] as String?) ?? fallbackEmail,
-      name: (map['name'] as String?) ?? '',
+      firstName: (map['firstName'] as String?) ?? fallbackFirst,
+      lastName: (map['lastName'] as String?) ?? fallbackLast,
       mobile: (map['mobile'] as String?) ?? '',
       gender: (map['gender'] as String?) ?? '',
       dob: (map['dob'] as String?) ?? '',
@@ -36,6 +46,8 @@ class UserAccount {
   Map<String, dynamic> toMap() {
     return {
       'email': email,
+      'firstName': firstName,
+      'lastName': lastName,
       'name': name,
       'mobile': mobile,
       'gender': gender,
@@ -150,9 +162,11 @@ Future<String?> signInWithGoogle() async {
       final docRef = _firestore.collection('users').doc(user.uid);
       final doc = await docRef.get();
       if (!doc.exists) {
+        final parts = (user.displayName ?? '').trim().split(RegExp(r'\s+'));
         final account = UserAccount(
           email: user.email ?? '',
-          name: user.displayName ?? '',
+          firstName: parts.isNotEmpty ? parts.first : '',
+          lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
         );
         await docRef.set(account.toMap());
       }
@@ -165,7 +179,8 @@ Future<String?> signInWithGoogle() async {
 }
 
 Future<void> updateCurrentUserProfile({
-  required String name,
+  required String firstName,
+  required String lastName,
   required String mobile,
   required String gender,
   required String dob,
@@ -177,7 +192,8 @@ Future<void> updateCurrentUserProfile({
 
   final updated = UserAccount(
     email: user.email ?? currentUser.value?.email ?? '',
-    name: name.trim(),
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
     mobile: mobile.trim(),
     gender: gender.trim(),
     dob: dob.trim(),

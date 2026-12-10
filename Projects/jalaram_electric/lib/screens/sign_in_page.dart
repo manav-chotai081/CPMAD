@@ -76,32 +76,44 @@ class _SignInPageState extends State<SignInPage> {
   Widget _buildForm() {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: ConstrainedBox(
+        padding: const EdgeInsets.all(24),
+        child: Container(
           constraints: const BoxConstraints(maxWidth: 420),
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.grey.shade200),
+            boxShadow: [
+              BoxShadow(
+                color: navyBlue.withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.bolt, size: 48, color: navyBlue),
-                const SizedBox(height: 12),
-                const Text(
-                  'Jalaram Electric',
-                  textAlign: TextAlign.center,
+                Text(
+                  'Please enter your details',
                   style: TextStyle(
-                    color: navyBlue,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                    color: navyBlue.withValues(alpha: 0.65),
+                    fontSize: 13,
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  'Sign in to your account',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: navyBlue.withValues(alpha: 0.7)),
+                const Text(
+                  'Welcome back',
+                  style: TextStyle(
+                    color: navyBlue,
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,

@@ -10,7 +10,8 @@ class EditProfilePage extends StatefulWidget {
 
 class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _nameController;
+  late final TextEditingController _firstNameController;
+  late final TextEditingController _lastNameController;
   late final TextEditingController _mobileController;
   late final TextEditingController _dobController;
   late final TextEditingController _addressController;
@@ -23,7 +24,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void initState() {
     super.initState();
     final user = currentUser.value;
-    _nameController = TextEditingController(text: user?.name ?? '');
+    _firstNameController = TextEditingController(text: user?.firstName ?? '');
+    _lastNameController = TextEditingController(text: user?.lastName ?? '');
     _mobileController = TextEditingController(text: user?.mobile ?? '');
     _dobController = TextEditingController(text: user?.dob ?? '');
     _addressController = TextEditingController(text: user?.address ?? '');
@@ -33,7 +35,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _mobileController.dispose();
     _dobController.dispose();
     _addressController.dispose();
@@ -70,7 +73,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Future<void> _save() async {
     if (_formKey.currentState!.validate()) {
       await updateCurrentUserProfile(
-        name: _nameController.text,
+        firstName: _firstNameController.text,
+        lastName: _lastNameController.text,
         mobile: _mobileController.text,
         gender: _selectedGender,
         dob: _dobController.text,
@@ -96,13 +100,30 @@ class _EditProfilePageState extends State<EditProfilePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: InputDecoration(
-                  labelText: 'Full Name',
-                  prefixIcon: const Icon(Icons.person_outline, color: navyBlue),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _firstNameController,
+                      decoration: InputDecoration(
+                        labelText: 'First Name',
+                        prefixIcon: const Icon(Icons.person_outline, color: navyBlue),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _lastNameController,
+                      decoration: InputDecoration(
+                        labelText: 'Last Name',
+                        prefixIcon: const Icon(Icons.person_outline, color: navyBlue),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               TextFormField(

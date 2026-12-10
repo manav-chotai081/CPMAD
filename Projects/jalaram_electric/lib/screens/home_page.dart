@@ -150,6 +150,7 @@ class _HomePageState extends State<HomePage> {
                 itemBuilder: (context, index) {
                   final product = sampleProducts[index];
                   return ProductCard(
+                    product: product,
                     title: product.title,
                     imageUrl: product.imageUrl,
                     badge: product.badge,
@@ -204,6 +205,7 @@ class _HomePageState extends State<HomePage> {
                 itemBuilder: (context, index) {
                   final product = sampleProducts[sampleProducts.length - 1 - index];
                   return ProductCard(
+                    product: product,
                     title: product.title,
                     imageUrl: product.imageUrl,
                     badge: product.badge,

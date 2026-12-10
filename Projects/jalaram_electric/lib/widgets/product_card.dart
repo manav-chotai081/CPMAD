@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../services/shop_state.dart';
 
 class ProductCard extends StatelessWidget {
+  final Product? product;
   final String title;
   final String imageUrl;
   final String? badge;
@@ -16,6 +18,7 @@ class ProductCard extends StatelessWidget {
 
   const ProductCard({
     super.key,
+    this.product,
     required this.title,
     required this.imageUrl,
     this.badge,
@@ -89,6 +92,53 @@ class ProductCard extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+                  ),
+                ),
+              if (product != null)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: ValueListenableBuilder<List<Product>>(
+                    valueListenable: wishlistItems,
+                    builder: (context, items, _) {
+                      final wishlisted = items.any((p) => p.id == product!.id);
+                      return CircleAvatar(
+                        radius: 15,
+                        backgroundColor: Colors.white,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          iconSize: 18,
+                          icon: Icon(
+                            wishlisted ? Icons.favorite : Icons.favorite_border,
+                            color: wishlisted ? Colors.red.shade600 : navyBlue,
+                          ),
+                          onPressed: () async {
+                            final ok = await toggleWishlist(product!);
+                            if (!context.mounted) return;
+                            if (!ok) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text('Please sign in first'),
+                                  backgroundColor: Colors.red.shade700,
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                              Navigator.pushNamed(context, '/signin');
+                              return;
+                            }
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  wishlisted ? 'Removed from wishlist' : 'Added to wishlist',
+                                ),
+                                backgroundColor: navyBlue,
+                                duration: const Duration(seconds: 1),
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
                   ),
                 ),
             ],

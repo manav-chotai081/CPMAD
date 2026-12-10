@@ -81,10 +81,10 @@ const List<Product> sampleProducts = [
     id: 'wire_90m',
     title: 'Havells Copper House Wire 90m Flame Retardant',
     category: 'Wires & Cables',
-    imageUrl: 'https://res.cloudinary.com/dbyrxmnjo/image/upload/v1796813682/wire_1mm_2_core_1_3_qjrohr.jpg',
+    imageUrl: 'https://res.cloudinary.com/dbyrxmnjo/image/upload/v1796813614/wire_1.5mm_2_core_4_ewnw7v.jpg',
     images: [
-      'https://res.cloudinary.com/dbyrxmnjo/image/upload/v1796813682/wire_1mm_2_core_1_3_qjrohr.jpg',
       'https://res.cloudinary.com/dbyrxmnjo/image/upload/v1796813614/wire_1.5mm_2_core_4_ewnw7v.jpg',
+      'https://res.cloudinary.com/dbyrxmnjo/image/upload/v1796813682/wire_1mm_2_core_1_3_qjrohr.jpg',
       'https://res.cloudinary.com/dbyrxmnjo/image/upload/v1796813614/wire_1mm_4_xwox21.avif',
       'https://res.cloudinary.com/dbyrxmnjo/image/upload/v1796813683/wire_1mm_2_xjvfs6.jpg',
       'https://res.cloudinary.com/dbyrxmnjo/image/upload/v1796813613/wire_0.75mm_2_zs3tip.jpg',
@@ -285,18 +285,17 @@ bool isInWishlist(String productId) {
   return wishlistItems.value.any((p) => p.id == productId);
 }
 
-Future<void> toggleWishlist(Product product) async {
+Future<bool> toggleWishlist(Product product) async {
   final uid = _auth.currentUser?.uid;
+  if (uid == null) return false;
+
   if (isInWishlist(product.id)) {
     wishlistItems.value = wishlistItems.value.where((p) => p.id != product.id).toList();
-    if (uid != null) {
-      await _db.collection('users').doc(uid).collection('wishlist').doc(product.id).delete();
-    }
+    await _db.collection('users').doc(uid).collection('wishlist').doc(product.id).delete();
   } else {
     wishlistItems.value = [...wishlistItems.value, product];
-    if (uid != null) {
-      await _db.collection('users').doc(uid).collection('wishlist').doc(product.id).set(product.toMap());
-    }
+    await _db.collection('users').doc(uid).collection('wishlist').doc(product.id).set(product.toMap());
   }
+  return true;
 }
 

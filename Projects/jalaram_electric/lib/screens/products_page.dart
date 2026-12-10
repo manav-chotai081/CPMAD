@@ -37,6 +37,7 @@ class ProductsPage extends StatelessWidget {
         itemBuilder: (context, index) {
           final product = sampleProducts[index];
           return ProductCard(
+            product: product,
             title: product.title,
             imageUrl: product.imageUrl,
             badge: product.badge,
