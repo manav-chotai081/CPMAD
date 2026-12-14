@@ -14,6 +14,8 @@ class _SignInPageState extends State<SignInPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _rememberMe = true;
+  bool _submitting = false;
 
   static const Color navyBlue = Color(0xFF001F54);
 
@@ -25,9 +27,15 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     if (_formKey.currentState!.validate()) {
-      final error = await signInUser(_emailController.text, _passwordController.text);
+      setState(() => _submitting = true);
+      final error = await signInUser(
+        _emailController.text,
+        _passwordController.text,
+      );
       if (!mounted) return;
+      setState(() => _submitting = false);
       if (error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(error), backgroundColor: Colors.red.shade700),
@@ -36,29 +44,6 @@ class _SignInPageState extends State<SignInPage> {
       }
       Navigator.pushReplacementNamed(context, '/');
     }
-  }
-
-  Future<void> _forgotPassword() async {
-    final email = _emailController.text.trim();
-    if (!isValidEmail(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please enter a valid Email ID first'),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
-      return;
-    }
-    final error = await sendPasswordReset(email);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error ?? 'Password reset link sent to $email',
-        ),
-        backgroundColor: error != null ? Colors.red.shade700 : navyBlue,
-      ),
-    );
   }
 
   Future<void> _googleSignIn() async {
@@ -119,7 +104,10 @@ class _SignInPageState extends State<SignInPage> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: 'Email ID',
-                    prefixIcon: const Icon(Icons.email_outlined, color: navyBlue),
+                    prefixIcon: const Icon(
+                      Icons.email_outlined,
+                      color: navyBlue,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -143,7 +131,9 @@ class _SignInPageState extends State<SignInPage> {
                     prefixIcon: const Icon(Icons.lock_outline, color: navyBlue),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                        _obscurePassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
                         color: navyBlue,
                       ),
                       onPressed: () {
@@ -162,24 +152,49 @@ class _SignInPageState extends State<SignInPage> {
                   },
                 ),
                 const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: _forgotPassword,
-                    child: const Text(
-                      'Forgot Password?',
-                      style: TextStyle(color: navyBlue, fontWeight: FontWeight.w600),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          value: _rememberMe,
+                          activeColor: navyBlue,
+                          onChanged: (v) =>
+                              setState(() => _rememberMe = v ?? true),
+                        ),
+                        const Text(
+                          'Remember me',
+                          style: TextStyle(color: navyBlue, fontSize: 12),
+                        ),
+                      ],
                     ),
-                  ),
+                    TextButton(
+                      onPressed: () =>
+                          Navigator.pushNamed(context, '/forgot-password'),
+                      child: const Text(
+                        'Forgot Password?',
+                        style: TextStyle(
+                          color: navyBlue,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: _submit,
-                    child: const Text(
-                      'Sign In',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    onPressed: _submitting ? null : _submit,
+                    child: Text(
+                      _submitting ? 'Signing in...' : 'Sign In',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -189,8 +204,9 @@ class _SignInPageState extends State<SignInPage> {
                   onPressed: _googleSignIn,
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       "Don't have an account? ",
@@ -220,9 +236,7 @@ class _SignInPageState extends State<SignInPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Sign In'),
-      ),
+      appBar: AppBar(title: const Text('Sign In')),
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth >= 700) {

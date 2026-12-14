@@ -9,9 +9,7 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Profile'),
-      ),
+      appBar: AppBar(title: const Text('Profile')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -31,9 +29,21 @@ class ProfilePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          _ProfileTile(icon: Icons.store_outlined, title: 'Store Details', subtitle: 'Electricals & Hardware'),
-          _ProfileTile(icon: Icons.phone_outlined, title: 'Contact', subtitle: '+91 98765 43210'),
-          _ProfileTile(icon: Icons.location_on_outlined, title: 'Location', subtitle: 'Main Market Road'),
+          _ProfileTile(
+            icon: Icons.store_outlined,
+            title: 'Store Details',
+            subtitle: 'Electricals & Hardware',
+          ),
+          _ProfileTile(
+            icon: Icons.phone_outlined,
+            title: 'Contact',
+            subtitle: '+91 98765 43210',
+          ),
+          _ProfileTile(
+            icon: Icons.location_on_outlined,
+            title: 'Location',
+            subtitle: 'Main Market Road',
+          ),
         ],
       ),
     );
@@ -64,10 +74,15 @@ class _ProfileTile extends StatelessWidget {
       ),
       child: ListTile(
         leading: Icon(icon, color: navyBlue),
-        title: Text(title, style: const TextStyle(color: navyBlue, fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle, style: TextStyle(color: navyBlue.withValues(alpha: 0.7))),
+        title: Text(
+          title,
+          style: const TextStyle(color: navyBlue, fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(color: navyBlue.withValues(alpha: 0.7)),
+        ),
       ),
     );
   }
 }
-

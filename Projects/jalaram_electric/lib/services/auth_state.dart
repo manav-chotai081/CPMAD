@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'shop_state.dart';
 
 class UserAccount {
   final String email;
@@ -58,20 +59,70 @@ class UserAccount {
   }
 }
 
-final ValueNotifier<bool> isLoggedIn = ValueNotifier<bool>(false);
-final ValueNotifier<UserAccount?> currentUser = ValueNotifier<UserAccount?>(null);
+class PasswordStrength {
+  final bool hasMinLength;
+  final bool hasUppercase;
+  final bool hasLowercase;
+  final bool hasDigit;
+  final bool hasSpecialChar;
 
-final FirebaseAuth _auth = FirebaseAuth.instance;
-final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  const PasswordStrength({
+    required this.hasMinLength,
+    required this.hasUppercase,
+    required this.hasLowercase,
+    required this.hasDigit,
+    required this.hasSpecialChar,
+  });
+
+  bool get isValid =>
+      hasMinLength &&
+      hasUppercase &&
+      hasLowercase &&
+      hasDigit &&
+      hasSpecialChar;
+}
+
+PasswordStrength evaluatePasswordStrength(String password) {
+  return PasswordStrength(
+    hasMinLength: password.length >= 8,
+    hasUppercase: RegExp(r'[A-Z]').hasMatch(password),
+    hasLowercase: RegExp(r'[a-z]').hasMatch(password),
+    hasDigit: RegExp(r'[0-9]').hasMatch(password),
+    hasSpecialChar: RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(password),
+  );
+}
+
+final ValueNotifier<bool> isLoggedIn = ValueNotifier<bool>(false);
+final ValueNotifier<UserAccount?> currentUser = ValueNotifier<UserAccount?>(
+  null,
+);
+final ValueNotifier<String> currentUserRole = ValueNotifier<String>('customer');
+
+FirebaseAuth get _auth => FirebaseAuth.instance;
+FirebaseFirestore get _firestore => FirebaseFirestore.instance;
+
+bool get isAdminOrOwner =>
+    isLoggedIn.value &&
+    (currentUserRole.value == 'admin' || currentUserRole.value == 'owner');
+
+bool get isStaffOrAbove =>
+    isAdminOrOwner || (isLoggedIn.value && currentUserRole.value == 'staff');
 
 bool isValidEmail(String email) {
-  return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email.trim());
+  return RegExp(r'^[\w\-.]+@([\w\-]+\.)+[\w\-]{2,4}$').hasMatch(email.trim());
+}
+
+bool isValidMobile(String mobile) {
+  final digits = mobile.replaceAll(RegExp(r'[^0-9]'), '');
+  return digits.length == 10 ||
+      (digits.length == 12 && digits.startsWith('91'));
 }
 
 Future<void> initAuthListener() async {
   _auth.authStateChanges().listen((User? user) async {
     if (user == null) {
       currentUser.value = null;
+      currentUserRole.value = 'customer';
       isLoggedIn.value = false;
     } else {
       await _loadUserProfile(user);
@@ -80,16 +131,43 @@ Future<void> initAuthListener() async {
 }
 
 Future<void> _loadUserProfile(User user) async {
-  final doc = await _firestore.collection('users').doc(user.uid).get();
-  if (doc.exists && doc.data() != null) {
-    currentUser.value = UserAccount.fromMap(doc.data()!, user.email ?? '');
-  } else {
+  try {
+    final doc = await _firestore.collection('users').doc(user.uid).get();
+    if (doc.exists && doc.data() != null) {
+      currentUser.value = UserAccount.fromMap(doc.data()!, user.email ?? '');
+    } else {
+      currentUser.value = UserAccount(email: user.email ?? '');
+    }
+
+    // Load role from custom token claims, Firestore roles/{uid}, or users/{uid}
+    final tokenResult = await user.getIdTokenResult();
+    final claimRole = tokenResult.claims?['role'] as String?;
+    if (claimRole != null && claimRole.isNotEmpty) {
+      currentUserRole.value = claimRole;
+    } else {
+      String? resolvedRole;
+      try {
+        final roleDoc = await _firestore.collection('roles').doc(user.uid).get();
+        resolvedRole = roleDoc.data()?['role'] as String?;
+      } catch (_) {}
+      resolvedRole ??= doc.data()?['role'] as String?;
+      currentUserRole.value = resolvedRole ?? 'customer';
+    }
+  } catch (_) {
     currentUser.value = UserAccount(email: user.email ?? '');
+    currentUserRole.value = 'customer';
   }
   isLoggedIn.value = true;
+  await loadUserShopData(user.uid);
 }
 
-Future<String?> signUpUser(String email, String password) async {
+Future<String?> signUpUser(
+  String email,
+  String password, {
+  String firstName = '',
+  String lastName = '',
+  String mobile = '',
+}) async {
   try {
     final normalized = email.trim().toLowerCase();
     final credential = await _auth.createUserWithEmailAndPassword(
@@ -97,17 +175,28 @@ Future<String?> signUpUser(String email, String password) async {
       password: password,
     );
     final uid = credential.user!.uid;
-    final account = UserAccount(email: normalized);
+    final account = UserAccount(
+      email: normalized,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      mobile: mobile.trim(),
+    );
     await _firestore.collection('users').doc(uid).set(account.toMap());
     await credential.user!.sendEmailVerification();
-    // Sign out immediately so user verifies email and signs in
+    // Sign out so user verifies email before first sign-in
     await _auth.signOut();
     return null;
   } on FirebaseAuthException catch (e) {
-    if (e.code == 'email-already-in-use') {
-      return 'Account already exists. Please sign in.';
+    if (e.code == 'weak-password') {
+      return 'Password is too weak. Please choose a stronger password.';
     }
-    return e.message ?? 'Sign up failed.';
+    if (e.code == 'network-request-failed') {
+      return 'Network error. Please check your connection and try again.';
+    }
+    // Generic message to prevent email enumeration
+    return 'Unable to create account with those details. Please sign in or check your input.';
+  } catch (_) {
+    return 'Registration failed. Please try again.';
   }
 }
 
@@ -125,20 +214,30 @@ Future<String?> signInUser(String email, String password) async {
     await _loadUserProfile(credential.user!);
     return null;
   } on FirebaseAuthException catch (e) {
-    if (e.code == 'user-not-found') {
-      return 'Account not found. Please sign up first.';
+    if (e.code == 'too-many-requests') {
+      return 'Too many attempts. Please wait a few minutes and try again.';
     }
-    if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
-      return 'Incorrect email or password.';
+    if (e.code == 'user-disabled') {
+      return 'This account is currently disabled. Contact support.';
     }
-    return e.message ?? 'Sign in failed.';
+    if (e.code == 'network-request-failed') {
+      return 'Network error. Please check your connection and try again.';
+    }
+    // Uniform generic error prevents email enumeration (JE-AUTH-001)
+    return 'Invalid email or password. Please try again.';
+  } catch (_) {
+    return 'Sign in failed. Please try again.';
   }
 }
 
 Future<void> signOutUser() async {
-  await _auth.signOut();
+  try {
+    await _auth.signOut();
+  } catch (_) {}
   currentUser.value = null;
+  currentUserRole.value = 'customer';
   isLoggedIn.value = false;
+  clearUserShopData();
 }
 
 Future<String?> sendPasswordReset(String email) async {
@@ -147,7 +246,13 @@ Future<String?> sendPasswordReset(String email) async {
     await _auth.sendPasswordResetEmail(email: normalized);
     return null;
   } on FirebaseAuthException catch (e) {
-    return e.message ?? 'Failed to send password reset email.';
+    if (e.code == 'network-request-failed') {
+      return 'Network error. Please try again.';
+    }
+    // Generic response prevents email enumeration on reset
+    return null;
+  } catch (_) {
+    return 'Failed to send password reset request.';
   }
 }
 
@@ -174,7 +279,38 @@ Future<String?> signInWithGoogle() async {
     }
     return null;
   } on FirebaseAuthException catch (e) {
-    return e.message ?? 'Google sign in failed.';
+    if (e.code == 'popup-closed-by-user' ||
+        e.code == 'cancelled-popup-request' ||
+        e.code == 'web-context-canceled') {
+      return 'Google sign-in was cancelled.';
+    }
+    if (e.code == 'account-exists-with-different-credential') {
+      return 'An account already exists with this email using another sign-in method.';
+    }
+    return 'Google sign-in failed. Please try again.';
+  } catch (_) {
+    return 'Google sign-in failed. Please try again.';
+  }
+}
+
+Future<String?> deleteCurrentAccount() async {
+  try {
+    final user = _auth.currentUser;
+    if (user == null) return 'No active session.';
+    final uid = user.uid;
+    await _firestore.collection('users').doc(uid).delete();
+    await user.delete();
+    currentUser.value = null;
+    currentUserRole.value = 'customer';
+    isLoggedIn.value = false;
+    return null;
+  } on FirebaseAuthException catch (e) {
+    if (e.code == 'requires-recent-login') {
+      return 'Please sign out and sign in again before deleting your account.';
+    }
+    return 'Unable to delete account right now.';
+  } catch (_) {
+    return 'Unable to delete account right now.';
   }
 }
 

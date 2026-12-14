@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
@@ -8,15 +9,30 @@ class DefaultFirebaseOptions {
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        return web;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions.android is not configured yet. '
+          'Run `flutterfire configure --project=jalaram-electric` to generate native Android options and google-services.json.',
+        );
       case TargetPlatform.iOS:
-        return web;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions.ios is not configured yet. '
+          'Run `flutterfire configure --project=jalaram-electric` on macOS.',
+        );
       case TargetPlatform.macOS:
-        return web;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions.macos is not configured yet. '
+          'Run `flutterfire configure --project=jalaram-electric` on macOS.',
+        );
       case TargetPlatform.windows:
-        return web;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions.windows is not configured yet. '
+          'Run `flutterfire configure --project=jalaram-electric`.',
+        );
       case TargetPlatform.linux:
-        return web;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions.linux is not configured yet. '
+          'Run `flutterfire configure --project=jalaram-electric`.',
+        );
       default:
         throw UnsupportedError(
           'DefaultFirebaseOptions are not supported for this platform.',
@@ -34,4 +50,3 @@ class DefaultFirebaseOptions {
     measurementId: 'G-86FD8WD2P6',
   );
 }
-

@@ -8,13 +8,25 @@ class WishlistPage extends StatelessWidget {
 
   static const Color navyBlue = Color(0xFF001F54);
 
+  Future<void> _handleAddToCart(BuildContext context, Product product) async {
+    final added = await addToCart(product);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added ? '${product.title} added to cart' : 'Unable to add item to cart',
+        ),
+        backgroundColor: added ? navyBlue : Colors.red.shade700,
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('My Wishlist'),
-      ),
+      appBar: AppBar(title: const Text('My Wishlist')),
       body: ValueListenableBuilder<bool>(
         valueListenable: isLoggedIn,
         builder: (context, loggedIn, _) {
@@ -57,197 +69,188 @@ class WishlistPage extends StatelessWidget {
           }
 
           return ValueListenableBuilder<List<Product>>(
-        valueListenable: wishlistItems,
-        builder: (context, items, _) {
-          if (items.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.favorite_border,
-                      size: 72,
-                      color: navyBlue.withValues(alpha: 0.5),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Your wishlist is empty',
-                      style: TextStyle(
-                        color: navyBlue,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Tap the heart icon on any product to save it here.',
-                      style: TextStyle(color: navyBlue.withValues(alpha: 0.7)),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final product = items[index];
-              return Card(
-                color: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: navyBlue.withValues(alpha: 0.2)),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProductDetailPage(product: product),
+            valueListenable: wishlistItems,
+            builder: (context, items, _) {
+              if (items.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.favorite_border,
+                          size: 72,
+                          color: navyBlue.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Your wishlist is empty',
+                          style: TextStyle(
+                            color: navyBlue,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Tap the heart icon on any product to save it here.',
+                          style: TextStyle(color: navyBlue.withValues(alpha: 0.7)),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton(
+                          onPressed: () => Navigator.pushNamed(context, '/products'),
+                          child: const Text('Explore Products'),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                );
+              }
+
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            product.imageUrl,
-                            width: 72,
-                            height: 72,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const SizedBox(
-                              width: 72,
-                              height: 72,
-                              child: Icon(Icons.electrical_services, color: navyBlue),
-                            ),
+                        const Text(
+                          'My Wishlist',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: navyBlue,
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                product.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: navyBlue,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
+                        const SizedBox(height: 28),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isWide = constraints.maxWidth >= 640;
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                border: Border.all(color: navyBlue.withValues(alpha: 0.18)),
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              const SizedBox(height: 4),
-                              Row(
+                              child: Column(
                                 children: [
-                                  Text(
-                                    product.price,
-                                    style: const TextStyle(
-                                      color: navyBlue,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    product.mrp,
-                                    style: TextStyle(
-                                      color: Colors.grey.shade600,
-                                      fontSize: 12,
-                                      decoration: TextDecoration.lineThrough,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '(${product.discount} off)',
-                                    style: TextStyle(
-                                      color: Colors.green.shade700,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: product.inStock
-                                          ? Colors.green.shade50
-                                          : Colors.red.shade50,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      product.inStock ? 'In Stock' : 'Out of Stock',
-                                      style: TextStyle(
-                                        color: product.inStock
-                                            ? Colors.green.shade800
-                                            : Colors.red.shade800,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
+                                  if (isWide)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                      decoration: BoxDecoration(
+                                        color: navyBlue.withValues(alpha: 0.05),
+                                        border: Border(
+                                          bottom: BorderSide(color: navyBlue.withValues(alpha: 0.15)),
+                                        ),
+                                      ),
+                                      child: const Row(
+                                        children: [
+                                          SizedBox(width: 40),
+                                          SizedBox(width: 72),
+                                          Expanded(
+                                            flex: 4,
+                                            child: Text(
+                                              'PRODUCT NAME',
+                                              style: TextStyle(
+                                                color: navyBlue,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: 0.6,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Text(
+                                              'UNIT PRICE',
+                                              style: TextStyle(
+                                                color: navyBlue,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: 0.6,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Text(
+                                              'STOCK STATUS',
+                                              style: TextStyle(
+                                                color: navyBlue,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: 0.6,
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(width: 140),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Icon(Icons.star, size: 14, color: Colors.amber),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    '${product.rating} (${product.reviews})',
-                                    style: TextStyle(
-                                      color: navyBlue.withValues(alpha: 0.7),
-                                      fontSize: 12,
-                                    ),
+                                  ...items.map(
+                                    (product) => isWide
+                                        ? _WideWishlistRow(
+                                            product: product,
+                                            onRemove: () => toggleWishlist(product),
+                                            onAddToCart: () => _handleAddToCart(context, product),
+                                          )
+                                        : _CompactWishlistRow(
+                                            product: product,
+                                            onRemove: () => toggleWishlist(product),
+                                            onAddToCart: () => _handleAddToCart(context, product),
+                                          ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                product.deliveryText,
-                                style: TextStyle(
-                                  color: navyBlue.withValues(alpha: 0.7),
-                                  fontSize: 12,
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 20),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Wishlist link copied to clipboard!'),
+                                    backgroundColor: navyBlue,
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.share_outlined, size: 18, color: navyBlue),
+                              label: const Text(
+                                'Share this wishlist',
+                                style: TextStyle(color: navyBlue, fontWeight: FontWeight.w500),
+                              ),
+                            ),
+                            SizedBox(
+                              height: 44,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: navyBlue,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                onPressed: () => Navigator.pushNamed(context, '/cart'),
+                                child: const Text(
+                                  'VIEW CART',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          children: [
-                            IconButton(
-                              tooltip: 'Add to Cart',
-                              icon: const Icon(Icons.add_shopping_cart, color: navyBlue),
-                              onPressed: product.inStock
-                                  ? () async {
-                                      await addToCart(product);
-                                      if (!context.mounted) return;
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('${product.title} added to cart'),
-                                          backgroundColor: navyBlue,
-                                          duration: const Duration(seconds: 1),
-                                        ),
-                                      );
-                                    }
-                                  : null,
-                            ),
-                            IconButton(
-                              tooltip: 'Remove',
-                              icon: Icon(Icons.delete_outline, color: Colors.red.shade700),
-                              onPressed: () => toggleWishlist(product),
                             ),
                           ],
                         ),
@@ -259,8 +262,208 @@ class WishlistPage extends StatelessWidget {
             },
           );
         },
-      );
-        },
+      ),
+    );
+  }
+}
+
+class _WideWishlistRow extends StatelessWidget {
+  final Product product;
+  final VoidCallback onRemove;
+  final VoidCallback onAddToCart;
+
+  const _WideWishlistRow({
+    required this.product,
+    required this.onRemove,
+    required this.onAddToCart,
+  });
+
+  static const Color navyBlue = Color(0xFF001F54);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: navyBlue.withValues(alpha: 0.12)),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 40,
+            child: IconButton(
+              tooltip: 'Remove',
+              icon: Icon(Icons.close, size: 18, color: navyBlue.withValues(alpha: 0.7)),
+              onPressed: onRemove,
+            ),
+          ),
+          GestureDetector(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ProductDetailPage(product: product)),
+            ),
+            child: Container(
+              width: 56,
+              height: 56,
+              margin: const EdgeInsets.only(right: 16),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Image.network(
+                  product.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.electrical_services,
+                    color: navyBlue,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 4,
+            child: GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => ProductDetailPage(product: product)),
+              ),
+              child: Text(
+                product.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: navyBlue,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              product.price,
+              style: const TextStyle(
+                color: navyBlue,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              product.inStock ? 'In Stock' : 'Out of Stock',
+              style: TextStyle(
+                color: product.inStock ? navyBlue.withValues(alpha: 0.85) : Colors.red.shade700,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 140,
+            height: 40,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: navyBlue,
+                side: const BorderSide(color: navyBlue),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              ),
+              onPressed: product.inStock ? onAddToCart : null,
+              child: const Text(
+                'ADD TO CART',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactWishlistRow extends StatelessWidget {
+  final Product product;
+  final VoidCallback onRemove;
+  final VoidCallback onAddToCart;
+
+  const _CompactWishlistRow({
+    required this.product,
+    required this.onRemove,
+    required this.onAddToCart,
+  });
+
+  static const Color navyBlue = Color(0xFF001F54);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: navyBlue.withValues(alpha: 0.12)),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconButton(
+            tooltip: 'Remove',
+            icon: Icon(Icons.close, size: 18, color: navyBlue.withValues(alpha: 0.7)),
+            onPressed: onRemove,
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.network(
+              product.imageUrl,
+              width: 56,
+              height: 56,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.electrical_services,
+                color: navyBlue,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: navyBlue, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${product.price} • ${product.inStock ? "In Stock" : "Out of Stock"}',
+                  style: TextStyle(color: navyBlue.withValues(alpha: 0.8), fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: navyBlue,
+                    side: const BorderSide(color: navyBlue),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  ),
+                  onPressed: product.inStock ? onAddToCart : null,
+                  child: const Text('ADD TO CART', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -6,19 +6,29 @@ class ServicesPage extends StatelessWidget {
   static const Color navyBlue = Color(0xFF001F54);
 
   static const List<Map<String, String>> _services = [
-    {'title': 'Home & Office Wiring', 'desc': 'Complete new wiring and rewiring solutions.'},
-    {'title': 'Switchboard Installation', 'desc': 'Modular switchboard fitting and upgrades.'},
-    {'title': 'Fan & Light Fitting', 'desc': 'Ceiling fans, LEDs, and chandelier installation.'},
-    {'title': 'Fault & MCB Repair', 'desc': 'Quick troubleshooting for short circuits and trips.'},
+    {
+      'title': 'Home & Office Wiring',
+      'desc': 'Complete new wiring and rewiring solutions.',
+    },
+    {
+      'title': 'Switchboard Installation',
+      'desc': 'Modular switchboard fitting and upgrades.',
+    },
+    {
+      'title': 'Fan & Light Fitting',
+      'desc': 'Ceiling fans, LEDs, and chandelier installation.',
+    },
+    {
+      'title': 'Fault & MCB Repair',
+      'desc': 'Quick troubleshooting for short circuits and trips.',
+    },
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Services'),
-      ),
+      appBar: AppBar(title: const Text('Services')),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _services.length,
@@ -74,4 +84,3 @@ class ServicesPage extends StatelessWidget {
     );
   }
 }
-

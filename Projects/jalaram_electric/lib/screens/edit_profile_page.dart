@@ -29,7 +29,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _mobileController = TextEditingController(text: user?.mobile ?? '');
     _dobController = TextEditingController(text: user?.dob ?? '');
     _addressController = TextEditingController(text: user?.address ?? '');
-    _customerTypeController = TextEditingController(text: user?.customerType ?? '');
+    _customerTypeController = TextEditingController(
+      text: user?.customerType ?? '',
+    );
     _selectedGender = (user?.gender.isNotEmpty ?? false) ? user!.gender : '';
   }
 
@@ -90,9 +92,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Edit Profile'),
-      ),
+      appBar: AppBar(title: const Text('Edit Profile')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
@@ -107,8 +107,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       controller: _firstNameController,
                       decoration: InputDecoration(
                         labelText: 'First Name',
-                        prefixIcon: const Icon(Icons.person_outline, color: navyBlue),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        prefixIcon: const Icon(
+                          Icons.person_outline,
+                          color: navyBlue,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
@@ -118,8 +123,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       controller: _lastNameController,
                       decoration: InputDecoration(
                         labelText: 'Last Name',
-                        prefixIcon: const Icon(Icons.person_outline, color: navyBlue),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        prefixIcon: const Icon(
+                          Icons.person_outline,
+                          color: navyBlue,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
@@ -132,7 +142,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: 'Mobile No',
                   prefixIcon: const Icon(Icons.phone_outlined, color: navyBlue),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -141,7 +153,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: 'Gender',
                   prefixIcon: const Icon(Icons.wc_outlined, color: navyBlue),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 items: const [
                   DropdownMenuItem(value: 'Male', child: Text('Male')),
@@ -160,7 +174,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: 'Date of Birth',
                   prefixIcon: const Icon(Icons.cake_outlined, color: navyBlue),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -169,8 +185,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 maxLines: 2,
                 decoration: InputDecoration(
                   labelText: 'Address',
-                  prefixIcon: const Icon(Icons.location_on_outlined, color: navyBlue),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  prefixIcon: const Icon(
+                    Icons.location_on_outlined,
+                    color: navyBlue,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -179,7 +200,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 decoration: InputDecoration(
                   labelText: 'Customer Type',
                   prefixIcon: const Icon(Icons.badge_outlined, color: navyBlue),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -200,4 +223,3 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 }
-

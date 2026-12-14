@@ -10,9 +10,7 @@ class AccountPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('My Account'),
-      ),
+      appBar: AppBar(title: const Text('My Account')),
       body: ValueListenableBuilder<UserAccount?>(
         valueListenable: currentUser,
         builder: (context, user, _) {
@@ -86,7 +84,11 @@ class AccountPage extends StatelessWidget {
                           const CircleAvatar(
                             radius: 32,
                             backgroundColor: Colors.white,
-                            child: Icon(Icons.person, size: 36, color: navyBlue),
+                            child: Icon(
+                              Icons.person,
+                              size: 36,
+                              color: navyBlue,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -104,7 +106,10 @@ class AccountPage extends StatelessWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   user.email,
-                                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ],
                             ),
@@ -141,12 +146,36 @@ class AccountPage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    _InfoTile(icon: Icons.email_outlined, label: 'Email ID', value: user.email),
-                    _InfoTile(icon: Icons.phone_outlined, label: 'Mobile No', value: user.mobile),
-                    _InfoTile(icon: Icons.wc_outlined, label: 'Gender', value: user.gender),
-                    _InfoTile(icon: Icons.cake_outlined, label: 'Date of Birth', value: user.dob),
-                    _InfoTile(icon: Icons.location_on_outlined, label: 'Address', value: user.address),
-                    _InfoTile(icon: Icons.badge_outlined, label: 'Customer Type', value: user.customerType),
+                    _InfoTile(
+                      icon: Icons.email_outlined,
+                      label: 'Email ID',
+                      value: user.email,
+                    ),
+                    _InfoTile(
+                      icon: Icons.phone_outlined,
+                      label: 'Mobile No',
+                      value: user.mobile,
+                    ),
+                    _InfoTile(
+                      icon: Icons.wc_outlined,
+                      label: 'Gender',
+                      value: user.gender,
+                    ),
+                    _InfoTile(
+                      icon: Icons.cake_outlined,
+                      label: 'Date of Birth',
+                      value: user.dob,
+                    ),
+                    _InfoTile(
+                      icon: Icons.location_on_outlined,
+                      label: 'Address',
+                      value: user.address,
+                    ),
+                    _InfoTile(
+                      icon: Icons.badge_outlined,
+                      label: 'Customer Type',
+                      value: user.customerType,
+                    ),
                     const SizedBox(height: 20),
                     SizedBox(
                       height: 48,
@@ -158,7 +187,8 @@ class AccountPage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        onPressed: () => Navigator.pushNamed(context, '/edit-profile'),
+                        onPressed: () =>
+                            Navigator.pushNamed(context, '/edit-profile'),
                         icon: const Icon(Icons.edit_outlined),
                         label: const Text('Edit Profile'),
                       ),
@@ -170,7 +200,11 @@ class AccountPage extends StatelessWidget {
                         onPressed: () async {
                           await signOutUser();
                           if (!context.mounted) return;
-                          Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            '/',
+                            (route) => false,
+                          );
                         },
                         icon: const Icon(Icons.logout),
                         label: const Text('Sign Out'),
@@ -213,7 +247,10 @@ class _InfoTile extends StatelessWidget {
         leading: Icon(icon, color: navyBlue),
         title: Text(
           label,
-          style: TextStyle(color: navyBlue.withValues(alpha: 0.7), fontSize: 12),
+          style: TextStyle(
+            color: navyBlue.withValues(alpha: 0.7),
+            fontSize: 12,
+          ),
         ),
         subtitle: Text(
           value,

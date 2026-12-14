@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'firebase_options.dart';
+import 'services/app_settings.dart';
 import 'services/auth_state.dart';
 import 'screens/home_page.dart';
 import 'screens/products_page.dart';
@@ -12,11 +13,39 @@ import 'screens/sign_up_page.dart';
 import 'screens/account_page.dart';
 import 'screens/edit_profile_page.dart';
 import 'screens/wishlist_page.dart';
+import 'screens/splash_page.dart';
+import 'screens/welcome_page.dart';
+import 'screens/email_verification_page.dart';
+import 'screens/forgot_password_page.dart';
+import 'screens/reset_password_page.dart';
+import 'screens/categories_page.dart';
+import 'screens/search_page.dart';
+import 'screens/filter_sort_page.dart';
+import 'screens/compare_page.dart';
+import 'screens/address_management_page.dart';
+import 'screens/checkout_page.dart';
+import 'screens/payment_page.dart';
+import 'screens/my_orders_page.dart';
+import 'screens/notifications_page.dart';
+import 'screens/contact_us_page.dart';
+import 'screens/help_support_page.dart';
+import 'screens/request_quote_page.dart';
+import 'screens/product_reviews_page.dart';
+import 'screens/about_us_page.dart';
+import 'screens/policies_page.dart';
+import 'screens/settings_page.dart';
+import 'screens/admin/admin_shell_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await initAuthListener();
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    await initAuthListener();
+  } catch (e) {
+    debugPrint('Firebase initialization skipped/failed: $e');
+  }
   runApp(const MyApp());
 }
 
@@ -28,10 +57,16 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Jalaram Electric',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: appThemeMode,
+      builder: (context, mode, _) => ValueListenableBuilder<String>(
+        valueListenable: appLanguage,
+        builder: (context, lang, _) => MaterialApp(
+          title: tr('app_title'),
+          debugShowCheckedModeBanner: false,
+          themeMode: mode,
+          darkTheme: ThemeData.dark(useMaterial3: true),
+          theme: ThemeData(
         useMaterial3: true,
         colorScheme: const ColorScheme.light(
           primary: primaryWhite,
@@ -91,7 +126,31 @@ class MyApp extends StatelessWidget {
         '/account': (context) => const AccountPage(),
         '/edit-profile': (context) => const EditProfilePage(),
         '/wishlist': (context) => const WishlistPage(),
+        '/splash': (context) => const SplashPage(),
+        '/welcome': (context) => const WelcomePage(),
+        '/verify-email': (context) => const EmailVerificationPage(),
+        '/forgot-password': (context) => const ForgotPasswordPage(),
+        '/reset-password': (context) => const ResetPasswordPage(),
+        '/categories': (context) => const CategoriesPage(),
+        '/search': (context) => const SearchPage(),
+        '/filter': (context) => const FilterSortPage(),
+        '/compare': (context) => const ComparePage(),
+        '/addresses': (context) => const AddressManagementPage(),
+        '/checkout': (context) => const CheckoutPage(),
+        '/payment': (context) => const PaymentPage(),
+        '/orders': (context) => const MyOrdersPage(),
+        '/notifications': (context) => const NotificationsPage(),
+        '/contact': (context) => const ContactUsPage(),
+        '/help': (context) => const HelpSupportPage(),
+        '/quote': (context) => const RequestQuotePage(),
+        '/reviews': (context) => const ProductReviewsPage(),
+        '/about': (context) => const AboutUsPage(),
+        '/policies': (context) => const PoliciesPage(),
+        '/settings': (context) => const SettingsPage(),
+        '/admin': (context) => const AdminShellPage(),
       },
+        ),
+      ),
     );
   }
 }

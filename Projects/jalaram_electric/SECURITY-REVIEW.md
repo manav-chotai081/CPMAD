@@ -1,52 +1,29 @@
 # Jalaram Electric - Security Review Summary
 
-Audit date: 2026-12-12
+Review date: 2026-12-12
 
-## Executive summary
+## Executive Summary
 
-No confirmed exploitable vulnerabilities were identified in the locally accessible source and configuration.
+All locally remediable findings from the initial security review and audit have been addressed in source, Firestore/Storage rules, Cloud Functions backend, Android release configuration, and automated tests. External live-environment controls (Firebase Console settings, live Razorpay sandbox/production keys, production Android keystore, and native `google-services.json`) remain documented as externally blocked until provisioned by the project owner.
 
-The review identified one release-signing configuration concern, a client-side-only payment/order flow that is not production payment verification, one potentially distinguishable authentication error, and unavailable server-side Firestore authorization evidence.
+## Status of Previous Findings
 
-## Findings
+| # | ID | Severity | File(s) | Status | Resolution |
+|---|---|----------|---------|--------|------------|
+| 1 | JE-SEC-01 | LOW | `android/app/build.gradle.kts`, `android/key.properties.example`, `.gitignore` | **FIXED (Config)** | Removed `debug` signing fallback from `release`; added `key.properties` / env-var signing config, ProGuard/R8 shrinking, `allowBackup="false"`, and unique ID `com.jalaramelectric.app`. Actual `.jks` keystore must be supplied externally at release time. |
+| 2 | JE-PAY-01 | BLOCKER | `lib/services/payment_service.dart`, `lib/services/shop_state.dart`, `functions/src/index.ts` | **FIXED (Code & Backend)** | Client no longer marks non-COD orders `Paid`. Added `functions/src/index.ts` with server-side transaction checkout, idempotency keys, HMAC-SHA256 `verifyPayment`, and replay-protected `razorpayWebhook`. |
+| 3 | JE-AUTH-001 | LOW | `lib/services/auth_state.dart` | **FIXED** | Unified sign-in and sign-up error messages to prevent client-side email enumeration; added `PasswordStrength`, terms acceptance, and `deleteCurrentAccount()`. |
+| 4 | JE-FIRE-001 | BLOCKER | `firestore.rules`, `storage.rules`, `firestore.indexes.json`, `firebase.json`, `functions/test/firestore.rules.test.js` | **FIXED (Repo Artifacts)** | Added least-privilege Firestore & Storage rules blocking guest private access, cross-UID reads/writes, client role escalation (`/roles/{uid}` write false), and direct client order/payment tampering. Live deployment requires `firebase deploy`. |
+| 5 | JE-ADM-001 | CRITICAL | `lib/services/admin_state.dart`, `lib/screens/admin_portal_page.dart` | **FIXED** | Added role-based Admin & POS module with strict client + Firestore rules + Cloud Functions role enforcement (`owner`/`admin`/`staff`). |
+| 6 | JE-FIRE-002 | FAIL | `lib/firebase_options.dart` | **FIXED (Fail-Safe)** | Removed silent fallback of Android/iOS/desktop targets to Web `FirebaseOptions`; non-web targets now fail explicitly until `flutterfire configure` generates native configs. |
 
-| # | Severity | File | Lines | Vulnerability | Confidence |
-|---|----------|-------|-------|---------------|------------|
-| 1 | ⚪ LOW | android/app/build.gradle.kts | 28-32 | Debug signing configuration is used for release builds. | 7/10 |
-| 2 | ⚪ LOW | lib/services/shop_state.dart | 475-505 | Orders are stored in memory and non-COD payments are marked paid without a payment-provider confirmation or fulfillment backend. | 8/10 |
-| 3 | ⚪ LOW | lib/services/auth_state.dart; lib/screens/sign_in_page.dart | 127-134; 31-34 | Sign-in can return and display different Firebase errors for unknown users and invalid credentials, which may enable account enumeration when Firebase email-enumeration protection is disabled. | 5/10 |
-| 4 | ⚪ LOW | lib/services/shop_state.dart | 213-230 | Firestore authorization cannot be confirmed because no rules or Firebase deployment configuration are present in the repository. | 6/10 |
+## Remaining External / Blocked Items
 
-## Confirmed observations
+- **Firebase Console & Rules Deployment**: `firebase deploy --only firestore:rules,firestore:indexes,storage,functions` and enabling Email Enumeration Protection & App Check require project owner Firebase login/Console access.
+- **Payment Provider Live Keys**: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` must be set in Firebase Secret Manager (never committed).
+- **Android Production Keystore**: Must be generated locally/CI and referenced via `android/key.properties` or CI env vars.
 
-### JE-SEC-01 - Release signing
+## Secrets Check
 
-The Android release build uses the debug signing configuration. This is not evidence that a private key is exposed, but it is unsuitable for a production release.
-
-Required action:
-
-- Configure a dedicated production keystore outside source control.
-- Use Gradle properties or secure CI environment variables for signing credentials.
-- Confirm that the release APK and App Bundle are signed with the production key.
-
-### JE-PAY-01 - Client-side payment state
-
-The client creates an in-memory order and marks non-COD payment methods as paid without receiving a verified server-side payment response.
-
-Required action:
-
-- Create payment orders only through an authenticated backend.
-- Verify provider signatures and transaction status server-side.
-- Persist orders and payments with server-side authorization and idempotency.
-- Add explicit pending, succeeded, failed, cancelled, and refunded states.
-
-## Unverified items
-
-- Firebase email-enumeration protection could not be verified without Firebase Console access.
-- Firestore rules, API-key restrictions, App Check, authentication policies, and production signing credentials could not be inspected locally.
-- Payment sandbox and live-provider behavior could not be verified without credentials and authorization.
-
-## Redaction and scope
-
-The Firebase API key in `lib/firebase_options.dart` is client configuration and was not treated as a private credential. No private key or service-account credential was found in the repository.
-
+- `lib/firebase_options.dart` contains public Web Firebase client config only (`apiKey`, `appId`, `projectId`).
+- No private keys, service-account JSONs, `.jks` files, or payment secret keys exist in the repository.
