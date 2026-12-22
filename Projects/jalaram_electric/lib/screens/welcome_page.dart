@@ -17,7 +17,6 @@ class WelcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -39,7 +38,11 @@ class WelcomePage extends StatelessWidget {
                           radius: 36,
                           backgroundColor: Colors.white,
                           child: ClipOval(
-                            child: Image.asset('assets/images/app_logo.png', width: 64, height: 64),
+                            child: Image.asset(
+                              'assets/images/app_logo.png',
+                              width: 64,
+                              height: 64,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),

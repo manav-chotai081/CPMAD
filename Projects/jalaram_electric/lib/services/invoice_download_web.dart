@@ -21,4 +21,3 @@ Future<String> saveFileBytes(
   anchor.click();
   return fileName;
 }
-

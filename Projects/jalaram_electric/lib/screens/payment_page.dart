@@ -1,5 +1,5 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import '../services/payment_service.dart';
 import '../services/shop_state.dart';
 import 'order_confirmation_page.dart';
@@ -13,33 +13,44 @@ class PaymentPage extends StatefulWidget {
 
 class _PaymentPageState extends State<PaymentPage> {
   static const Color navyBlue = Color(0xFF001F54);
-  String _selectedMethod = 'Cash on Delivery';
   bool _submitting = false;
-  late final String _idempotencyKey = DateTime.now().microsecondsSinceEpoch
-      .toString();
-
-  static const List<String> _methods = [
-    'Cash on Delivery',
-    'UPI (GPay / PhonePe / Paytm)',
-    'Credit / Debit Card',
-    'Net Banking',
-  ];
+  late final String _idempotencyKey =
+      DateTime.now().microsecondsSinceEpoch.toString();
 
   Future<void> _placeOrder(String deliveryType, String address) async {
     if (_submitting) return;
     setState(() => _submitting = true);
-    final order = await PaymentService.submitOrder(
-      paymentMethod: _selectedMethod,
-      deliveryType: deliveryType,
-      address: address,
-      idempotencyKey: _idempotencyKey,
-    );
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => OrderConfirmationPage(order: order)),
-    );
+    try {
+      final order = await PaymentService.submitOrder(
+        paymentMethod: PaymentService.codMethod,
+        deliveryType: deliveryType,
+        address: address,
+        idempotencyKey: _idempotencyKey,
+      );
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => OrderConfirmationPage(order: order)),
+      );
+    } on FirebaseFunctionsException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message ?? 'Unable to place order right now.'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to place order: $error'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -55,109 +66,79 @@ class _PaymentPageState extends State<PaymentPage> {
       couponCode: appliedCoupon.value,
       deliveryType: deliveryType,
     );
-    final upiUri = PaymentService.buildUpiUri(
-      amountInr: totals.total,
-      orderRef: _idempotencyKey.substring(0, 6),
-    );
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('Payment')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Select Payment Method',
-              style: TextStyle(
-                color: navyBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            ..._methods.map(
-              (m) => Card(
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                    color: _selectedMethod == m
-                        ? navyBlue
-                        : navyBlue.withValues(alpha: 0.2),
-                    width: _selectedMethod == m ? 2 : 1,
-                  ),
-                ),
-                child: ListTile(
-                  leading: Icon(
-                    _selectedMethod == m
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Payment Method',
+                  style: TextStyle(
                     color: navyBlue,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                   ),
-                  title: Text(
-                    m,
-                    style: const TextStyle(
-                      color: navyBlue,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onTap: () => setState(() => _selectedMethod = m),
                 ),
-              ),
-            ),
-            if (_selectedMethod.startsWith('UPI')) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
+                const SizedBox(height: 12),
+                Card(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: navyBlue.withValues(alpha: 0.25)),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      'Scan & Pay ₹${totals.total}',
-                      style: const TextStyle(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: navyBlue, width: 2),
+                  ),
+                  child: const ListTile(
+                    leading: Icon(Icons.radio_button_checked, color: navyBlue),
+                    title: Text(
+                      'Cash on Delivery',
+                      style: TextStyle(
                         color: navyBlue,
-                        fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    QrImageView(
-                      data: upiUri,
-                      version: QrVersions.auto,
-                      size: 190,
+                    subtitle: Text(
+                      'Pay upon delivery. Payment status stays Pending until collected.',
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'UPI ID: ${PaymentService.merchantUpiId}',
-                      style: TextStyle(color: navyBlue, fontSize: 13),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Order will remain Pending Verification until server payment verification completes.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.orange, fontSize: 12),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _submitting
-                    ? null
-                    : () => _placeOrder(deliveryType, address),
-                child: Text(_submitting ? 'Submitting...' : 'Place Order'),
-              ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: navyBlue.withValues(alpha: 0.04),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Total Payable on Delivery: ₹${totals.total}',
+                    style: const TextStyle(
+                      color: navyBlue,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: _submitting
+                        ? null
+                        : () => _placeOrder(deliveryType, address),
+                    child: Text(
+                      _submitting
+                          ? 'Placing COD Order...'
+                          : 'Place Cash on Delivery Order',
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

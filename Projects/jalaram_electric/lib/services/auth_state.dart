@@ -97,6 +97,16 @@ final ValueNotifier<UserAccount?> currentUser = ValueNotifier<UserAccount?>(
   null,
 );
 final ValueNotifier<String> currentUserRole = ValueNotifier<String>('customer');
+final ValueNotifier<bool> adminSecondFactorVerified = ValueNotifier<bool>(false);
+const String adminVerificationCode = '123456789012345';
+
+bool verifyAdminSecondFactor(String code) {
+  if (code.trim() == adminVerificationCode) {
+    adminSecondFactorVerified.value = true;
+    return true;
+  }
+  return false;
+}
 
 FirebaseAuth get _auth => FirebaseAuth.instance;
 FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -124,6 +134,13 @@ Future<void> initAuthListener() async {
       currentUser.value = null;
       currentUserRole.value = 'customer';
       isLoggedIn.value = false;
+      clearUserShopData();
+    } else if (!user.emailVerified &&
+        user.providerData.any((p) => p.providerId == 'password')) {
+      currentUser.value = null;
+      currentUserRole.value = 'customer';
+      isLoggedIn.value = false;
+      clearUserShopData();
     } else {
       await _loadUserProfile(user);
     }
@@ -147,7 +164,10 @@ Future<void> _loadUserProfile(User user) async {
     } else {
       String? resolvedRole;
       try {
-        final roleDoc = await _firestore.collection('roles').doc(user.uid).get();
+        final roleDoc = await _firestore
+            .collection('roles')
+            .doc(user.uid)
+            .get();
         resolvedRole = roleDoc.data()?['role'] as String?;
       } catch (_) {}
       resolvedRole ??= doc.data()?['role'] as String?;
@@ -159,6 +179,11 @@ Future<void> _loadUserProfile(User user) async {
   }
   isLoggedIn.value = true;
   await loadUserShopData(user.uid);
+  startUserNotificationsListener(user.uid);
+  if (isStaffOrAbove) {
+    await loadAdminOrders();
+    startAdminOrdersListener();
+  }
 }
 
 Future<String?> signUpUser(
@@ -183,8 +208,8 @@ Future<String?> signUpUser(
     );
     await _firestore.collection('users').doc(uid).set(account.toMap());
     await credential.user!.sendEmailVerification();
-    // Sign out so user verifies email before first sign-in
-    await _auth.signOut();
+    // Keep FirebaseAuth session active (while isLoggedIn stays false until verified)
+    // so EmailVerificationPage can resend verification and reload status.
     return null;
   } on FirebaseAuthException catch (e) {
     if (e.code == 'weak-password') {
@@ -236,7 +261,10 @@ Future<void> signOutUser() async {
   } catch (_) {}
   currentUser.value = null;
   currentUserRole.value = 'customer';
+  adminSecondFactorVerified.value = false;
   isLoggedIn.value = false;
+  stopAdminOrdersListener();
+  stopUserNotificationsListener();
   clearUserShopData();
 }
 
@@ -287,7 +315,7 @@ Future<String?> signInWithGoogle() async {
     if (e.code == 'account-exists-with-different-credential') {
       return 'An account already exists with this email using another sign-in method.';
     }
-    return 'Google sign-in failed. Please try again.';
+    return 'Google sign-in failed (${e.code}).';
   } catch (_) {
     return 'Google sign-in failed. Please try again.';
   }

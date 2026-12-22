@@ -1,3 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'auth_state.dart';
 import 'shop_state.dart';
@@ -96,10 +99,6 @@ final ValueNotifier<List<PurchaseOrderModel>> purchaseOrders =
 final ValueNotifier<List<AuditLogEntry>> auditLogs =
     ValueNotifier<List<AuditLogEntry>>([]);
 
-final ValueNotifier<int> freeDeliveryThreshold = ValueNotifier<int>(999);
-final ValueNotifier<int> standardDeliveryFee = ValueNotifier<int>(60);
-final ValueNotifier<bool> gstInclusivePricing = ValueNotifier<bool>(true);
-
 void _recordAudit(String action, String details) {
   final actor = currentUser.value?.email ?? 'system';
   auditLogs.value = [
@@ -111,6 +110,12 @@ void _recordAudit(String action, String details) {
     ),
     ...auditLogs.value,
   ];
+  try {
+    FirebaseFunctions.instance.httpsCallable('adminLogEvent').call({
+      'action': action,
+      'details': details,
+    });
+  } catch (_) {}
 }
 
 String? adminAdjustStock({
@@ -129,6 +134,21 @@ String? adminAdjustStock({
 
   list[idx] = list[idx].copyWith(stockQty: next);
   catalogProducts.value = list;
+  try {
+    FirebaseFirestore.instance.collection('products').doc(productId).set({
+      ...list[idx].toMap(),
+      'stockQty': next,
+      'inStock': next > 0,
+    }, SetOptions(merge: true));
+    FirebaseFirestore.instance.collection('stockMovements').add({
+      'productId': productId,
+      'productTitle': list[idx].title,
+      'delta': delta,
+      'reason': reason,
+      'actorEmail': currentUser.value?.email ?? 'admin',
+      'timestamp': DateTime.now().toString().substring(0, 16),
+    });
+  } catch (_) {}
 
   stockMovements.value = [
     StockMovement(
@@ -148,8 +168,19 @@ String? adminAdjustStock({
 
 String? adminSaveProduct(Product product) {
   if (!isAdminOrOwner) return 'Unauthorized: Admin/Owner role required.';
+  if (product.title.trim().isEmpty) return 'Product title is required.';
+  if (product.sku.trim().isEmpty) return 'SKU is required.';
+  if (product.numericPrice <= 0) return 'Price must be greater than zero.';
+  if (product.stockQty < 0) return 'Stock cannot be negative.';
   final list = List<Product>.from(catalogProducts.value);
   final idx = list.indexWhere((p) => p.id == product.id);
+  final duplicateSku = list.any(
+    (p) =>
+        p.id != product.id &&
+        p.sku.trim().toLowerCase() == product.sku.trim().toLowerCase(),
+  );
+  if (duplicateSku) return 'A product with SKU "${product.sku}" already exists.';
+  final isNewProduct = idx < 0;
   if (idx >= 0) {
     list[idx] = product;
     _recordAudit('PRODUCT_UPDATED', '${product.sku} (${product.title})');
@@ -158,16 +189,170 @@ String? adminSaveProduct(Product product) {
     _recordAudit('PRODUCT_CREATED', '${product.sku} (${product.title})');
   }
   catalogProducts.value = list;
+  try {
+    FirebaseFirestore.instance
+        .collection('products')
+        .doc(product.id)
+        .set(product.toMap(), SetOptions(merge: true));
+    if (isNewProduct && !product.archived && Firebase.apps.isNotEmpty) {
+      _notifyExistingUsersNewProduct(product);
+    }
+  } catch (_) {}
   return null;
+}
+
+Future<void> _notifyExistingUsersNewProduct(Product product) async {
+  try {
+    final db = FirebaseFirestore.instance;
+    final usersSnap = await db.collection('users').get();
+    if (usersSnap.docs.isEmpty) return;
+
+    const chunkSize = 400;
+    for (var i = 0; i < usersSnap.docs.length; i += chunkSize) {
+      final chunk = usersSnap.docs.skip(i).take(chunkSize);
+      final batch = db.batch();
+      for (final userDoc in chunk) {
+        final notifRef = db
+            .collection('users')
+            .doc(userDoc.id)
+            .collection('notifications')
+            .doc();
+        batch.set(notifRef, {
+          'title': 'New Arrival: ${product.title}',
+          'body':
+              '${product.brand} • ₹${product.numericPrice} is now available at Jalaram Electric!',
+          'type': 'new_product',
+          'productId': product.id,
+          'read': false,
+          'popupShown': false,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+  } catch (_) {}
+}
+
+String? adminArchiveProduct(String productId, {bool archived = true}) {
+  if (!isAdminOrOwner) return 'Unauthorized: Admin/Owner role required.';
+  final list = List<Product>.from(catalogProducts.value);
+  final idx = list.indexWhere((p) => p.id == productId);
+  if (idx < 0) return 'Product not found.';
+  list[idx] = list[idx].copyWith(archived: archived);
+  catalogProducts.value = list;
+  try {
+    FirebaseFirestore.instance.collection('products').doc(productId).set({
+      'archived': archived,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  } catch (_) {}
+  _recordAudit(
+    archived ? 'PRODUCT_ARCHIVED' : 'PRODUCT_RESTORED',
+    list[idx].sku,
+  );
+  return null;
+}
+
+Future<String?> adminDeleteProduct(String productId) async {
+  if (!isAdminOrOwner) return 'Unauthorized: Admin/Owner role required.';
+  try {
+    await FirebaseFirestore.instance
+        .collection('products')
+        .doc(productId)
+        .delete();
+    catalogProducts.value = catalogProducts.value
+        .where((p) => p.id != productId)
+        .toList();
+    _recordAudit('PRODUCT_DELETED', productId);
+    return null;
+  } catch (_) {
+    return 'Unable to delete product. It may be referenced by existing orders.';
+  }
 }
 
 String? adminAddCoupon(CouponModel coupon) {
   if (!isAdminOrOwner) return 'Unauthorized: Admin/Owner role required.';
+  final normalizedCode = coupon.code.trim().toUpperCase();
+  if (normalizedCode.isEmpty) return 'Coupon code is required.';
+  if (coupon.type == 'percent' && (coupon.value < 1 || coupon.value > 100)) {
+    return 'Discount percentage must be between 1 and 100.';
+  }
+  if (coupon.minOrder < 0 || coupon.maxDiscount < 0) {
+    return 'Minimum order and max discount cannot be negative.';
+  }
+  final normalizedCoupon = CouponModel(
+    code: normalizedCode,
+    type: coupon.type,
+    value: coupon.value,
+    minOrder: coupon.minOrder,
+    maxDiscount: coupon.maxDiscount,
+    active: coupon.active,
+  );
   final list = List<CouponModel>.from(availableCoupons.value)
-    ..removeWhere((c) => c.code == coupon.code)
-    ..add(coupon);
+    ..removeWhere((c) => c.code == normalizedCode)
+    ..add(normalizedCoupon);
   availableCoupons.value = list;
-  _recordAudit('COUPON_SAVED', coupon.code);
+  try {
+    FirebaseFirestore.instance.collection('coupons').doc(normalizedCode).set({
+      'code': normalizedCode,
+      'type': normalizedCoupon.type,
+      'value': normalizedCoupon.value,
+      'minOrder': normalizedCoupon.minOrder,
+      'maxDiscount': normalizedCoupon.maxDiscount,
+      'active': normalizedCoupon.active,
+    }, SetOptions(merge: true));
+  } catch (_) {}
+  _recordAudit('COUPON_SAVED', normalizedCode);
+  return null;
+}
+
+String? adminAddSupplier({
+  required String name,
+  required String phone,
+  required String gstin,
+  required String category,
+}) {
+  if (!isAdminOrOwner) return 'Unauthorized: Admin/Owner role required.';
+  if (name.trim().isEmpty) return 'Supplier name is required.';
+  if (!isValidMobile(phone)) return 'Valid 10-digit phone number is required.';
+  final supplier = SupplierModel(
+    id: 'sup_${DateTime.now().millisecondsSinceEpoch}',
+    name: name.trim(),
+    phone: phone.trim(),
+    gstin: gstin.trim().toUpperCase(),
+    category: category.trim().isEmpty ? 'General' : category.trim(),
+  );
+  suppliers.value = [supplier, ...suppliers.value];
+  try {
+    FirebaseFirestore.instance.collection('suppliers').doc(supplier.id).set({
+      'name': supplier.name,
+      'phone': supplier.phone,
+      'gstin': supplier.gstin,
+      'category': supplier.category,
+      'active': true,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  } catch (_) {}
+  _recordAudit('SUPPLIER_ADDED', supplier.name);
+  return null;
+}
+
+String? adminDeleteSupplier(String supplierId) {
+  if (!isAdminOrOwner) return 'Unauthorized: Admin/Owner role required.';
+  final idx = suppliers.value.indexWhere((s) => s.id == supplierId);
+  if (idx < 0) return 'Supplier not found.';
+  final sup = suppliers.value[idx];
+  final hasLinkedPo = purchaseOrders.value.any(
+    (po) => po.supplierName.toLowerCase() == sup.name.toLowerCase(),
+  );
+  if (hasLinkedPo) {
+    return 'Cannot delete supplier linked to existing purchase orders.';
+  }
+  suppliers.value = suppliers.value.where((s) => s.id != supplierId).toList();
+  try {
+    FirebaseFirestore.instance.collection('suppliers').doc(supplierId).delete();
+  } catch (_) {}
+  _recordAudit('SUPPLIER_DELETED', sup.name);
   return null;
 }
 
@@ -177,37 +362,80 @@ String? adminCreatePurchaseOrder({
   required int totalCost,
 }) {
   if (!isAdminOrOwner) return 'Unauthorized: Admin/Owner role required.';
+  if (supplierName.trim().isEmpty || itemsSummary.trim().isEmpty) {
+    return 'Supplier and items summary are required.';
+  }
+  if (totalCost <= 0) return 'Total cost must be greater than zero.';
   final po = PurchaseOrderModel(
     poNumber:
         'PO-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-    supplierName: supplierName,
-    itemsSummary: itemsSummary,
+    supplierName: supplierName.trim(),
+    itemsSummary: itemsSummary.trim(),
     totalCost: totalCost,
-    status: 'Ordered',
+    status: 'Submitted',
     createdAt: DateTime.now().toString().substring(0, 16),
   );
   purchaseOrders.value = [po, ...purchaseOrders.value];
+  try {
+    FirebaseFirestore.instance.collection('purchaseOrders').doc(po.poNumber).set({
+      'poNumber': po.poNumber,
+      'supplierName': po.supplierName,
+      'itemsSummary': po.itemsSummary,
+      'totalCost': po.totalCost,
+      'status': po.status,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  } catch (_) {}
   _recordAudit('PO_CREATED', '${po.poNumber} ($supplierName, ₹$totalCost)');
   return null;
 }
 
 String? adminMarkPoReceived(String poNumber) {
   if (!isAdminOrOwner) return 'Unauthorized: Admin/Owner role required.';
+  final idx = purchaseOrders.value.indexWhere((p) => p.poNumber == poNumber);
+  if (idx < 0) return 'Purchase order not found.';
+  if (purchaseOrders.value[idx].status == 'Received') {
+    return 'Purchase order $poNumber has already been received.';
+  }
   purchaseOrders.value = purchaseOrders.value
       .map((p) => p.poNumber == poNumber ? p.copyWith(status: 'Received') : p)
       .toList();
+  try {
+    FirebaseFirestore.instance.collection('purchaseOrders').doc(poNumber).set({
+      'status': 'Received',
+      'receivedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  } catch (_) {}
   _recordAudit('PO_RECEIVED', poNumber);
   return null;
 }
 
 String exportOrdersCsv() {
   if (!isAdminOrOwner) return 'UNAUTHORIZED';
+  String csvCell(Object? value) {
+    final text = value?.toString() ?? '';
+    final safe = RegExp(r'^[=+\-@\t\r]').hasMatch(text) ? "'$text" : text;
+    final escaped = safe.replaceAll('"', '""');
+    return '"$escaped"';
+  }
+
   final buffer = StringBuffer(
-    'OrderNumber,Date,Status,PaymentMethod,PaymentStatus,Total\n',
+    'OrderNumber,Date,Status,PaymentMethod,PaymentStatus,Subtotal,Discount,DeliveryFee,Tax,Total\n',
   );
   for (final o in orders.value) {
     buffer.writeln(
-      '${o.orderNumber},${o.createdAt},${o.status},${o.paymentMethod},${o.paymentStatus},${o.total}',
+      [
+        csvCell(o.orderNumber),
+        csvCell(o.createdAt),
+        csvCell(o.status),
+        csvCell(o.paymentMethod),
+        csvCell(o.paymentStatus),
+        csvCell(o.subtotal),
+        csvCell(o.discount),
+        csvCell(o.deliveryFee),
+        csvCell(o.tax),
+        csvCell(o.total),
+      ].join(','),
     );
   }
   return buffer.toString();

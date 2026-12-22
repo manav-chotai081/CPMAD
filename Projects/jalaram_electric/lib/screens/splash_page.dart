@@ -30,7 +30,6 @@ class _SplashPageState extends State<SplashPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -42,7 +41,11 @@ class _SplashPageState extends State<SplashPage> {
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: navyBlue.withValues(alpha: 0.2)),
               ),
-              child: Image.asset('assets/images/app_logo.png', width: 84, height: 84),
+              child: Image.asset(
+                'assets/images/app_logo.png',
+                width: 84,
+                height: 84,
+              ),
             ),
             const SizedBox(height: 20),
             const Text(

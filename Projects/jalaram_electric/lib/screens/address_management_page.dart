@@ -14,11 +14,12 @@ class AddressManagementPage extends StatelessWidget {
     final stateCtrl = TextEditingController(text: existing?.state ?? '');
     final pinCtrl = TextEditingController(text: existing?.pinCode ?? '');
     bool isDefault = existing?.isDefault ?? addresses.value.isEmpty;
+    String? formError;
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDlgState) => AlertDialog(
+      builder: (dlgContext) => StatefulBuilder(
+        builder: (dlgContext, setDlgState) => AlertDialog(
           title: Text(
             existing == null ? 'Add Address' : 'Edit Address',
             style: const TextStyle(
@@ -30,34 +31,48 @@ class AddressManagementPage extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (formError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      formError!,
+                      style: TextStyle(
+                        color: Colors.red.shade700,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Full Name'),
+                  decoration: const InputDecoration(labelText: 'Full Name *'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: phoneCtrl,
-                  decoration: const InputDecoration(labelText: 'Phone'),
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: '10-digit Phone *'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: streetCtrl,
-                  decoration: const InputDecoration(labelText: 'Street / Area'),
+                  decoration: const InputDecoration(labelText: 'Street / Area *'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: cityCtrl,
-                  decoration: const InputDecoration(labelText: 'City'),
+                  decoration: const InputDecoration(labelText: 'City *'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: stateCtrl,
-                  decoration: const InputDecoration(labelText: 'State'),
+                  decoration: const InputDecoration(labelText: 'State *'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: pinCtrl,
-                  decoration: const InputDecoration(labelText: 'PIN Code'),
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: '6-digit PIN Code *'),
                 ),
                 CheckboxListTile(
                   title: const Text(
@@ -73,26 +88,54 @@ class AddressManagementPage extends StatelessWidget {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dlgContext),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: () {
+                final name = nameCtrl.text.trim();
+                final phone = phoneCtrl.text.trim();
+                final street = streetCtrl.text.trim();
+                final city = cityCtrl.text.trim();
+                final state = stateCtrl.text.trim();
+                final pin = pinCtrl.text.trim();
+
+                if (name.length < 2) {
+                  setDlgState(() => formError = 'Please enter a valid full name.');
+                  return;
+                }
+                if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone)) {
+                  setDlgState(() => formError = 'Enter a valid 10-digit Indian mobile number.');
+                  return;
+                }
+                if (street.length < 5) {
+                  setDlgState(() => formError = 'Enter a complete street / area address.');
+                  return;
+                }
+                if (city.isEmpty || state.isEmpty) {
+                  setDlgState(() => formError = 'City and State are required.');
+                  return;
+                }
+                if (!isValidPinCode(pin)) {
+                  setDlgState(() => formError = 'Enter a valid 6-digit PIN code.');
+                  return;
+                }
+
                 saveAddress(
                   DeliveryAddress(
                     id:
                         existing?.id ??
                         DateTime.now().millisecondsSinceEpoch.toString(),
-                    name: nameCtrl.text.trim(),
-                    phone: phoneCtrl.text.trim(),
-                    street: streetCtrl.text.trim(),
-                    city: cityCtrl.text.trim(),
-                    state: stateCtrl.text.trim(),
-                    pinCode: pinCtrl.text.trim(),
+                    name: name,
+                    phone: phone,
+                    street: street,
+                    city: city,
+                    state: state,
+                    pinCode: pin,
                     isDefault: isDefault,
                   ),
                 );
-                Navigator.pop(context);
+                Navigator.pop(dlgContext);
               },
               child: const Text('Save'),
             ),
@@ -105,7 +148,6 @@ class AddressManagementPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('Manage Addresses')),
       floatingActionButton: FloatingActionButton(
         backgroundColor: navyBlue,

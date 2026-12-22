@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_state.dart';
 import '../widgets/google_auth_button.dart';
+import 'admin/admin_verification_gate.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
@@ -42,6 +43,16 @@ class _SignInPageState extends State<SignInPage> {
         );
         return;
       }
+      if (isStaffOrAbove && !adminSecondFactorVerified.value) {
+        final verified = await showAdminVerificationDialog(context);
+        if (!mounted) return;
+        if (!verified) {
+          await signOutUser();
+          return;
+        }
+        Navigator.pushNamedAndRemoveUntil(context, '/admin', (route) => false);
+        return;
+      }
       Navigator.pushReplacementNamed(context, '/');
     }
   }
@@ -53,6 +64,16 @@ class _SignInPageState extends State<SignInPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error), backgroundColor: Colors.red.shade700),
       );
+      return;
+    }
+    if (isStaffOrAbove && !adminSecondFactorVerified.value) {
+      final verified = await showAdminVerificationDialog(context);
+      if (!mounted) return;
+      if (!verified) {
+        await signOutUser();
+        return;
+      }
+      Navigator.pushNamedAndRemoveUntil(context, '/admin', (route) => false);
       return;
     }
     Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
@@ -235,7 +256,6 @@ class _SignInPageState extends State<SignInPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('Sign In')),
       body: LayoutBuilder(
         builder: (context, constraints) {

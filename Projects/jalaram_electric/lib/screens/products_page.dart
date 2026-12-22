@@ -18,9 +18,11 @@ class _ProductsPageState extends State<ProductsPage> {
   String _searchQuery = '';
   String _selectedCategory = 'All';
   String _selectedBrand = 'All';
-  double _maxPrice = 10000;
+  double? _maxPrice;
   bool _inStockOnly = false;
   String _selectedSort = 'Popularity';
+  int _currentPage = 0;
+  static const int _pageSize = 12;
 
   static const List<String> _brands = [
     'All',
@@ -40,6 +42,21 @@ class _ProductsPageState extends State<ProductsPage> {
     {'label': 'Discount', 'icon': Icons.percent},
   ];
 
+  bool _routeCategoryLoaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_routeCategoryLoaded) return;
+    _routeCategoryLoaded = true;
+    final args =
+        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final category = args?['category'] as String?;
+    if (category != null && category.isNotEmpty) {
+      setState(() => _selectedCategory = category);
+    }
+  }
+
   @override
   void dispose() {
     _searchCtrl.dispose();
@@ -57,9 +74,11 @@ class _ProductsPageState extends State<ProductsPage> {
           !p.category.toLowerCase().contains(q)) {
         return false;
       }
-      if (_selectedCategory != 'All' && p.category != _selectedCategory) return false;
+      if (_selectedCategory != 'All' && p.category != _selectedCategory) {
+        return false;
+      }
       if (_selectedBrand != 'All' && p.brand != _selectedBrand) return false;
-      if (p.numericPrice > _maxPrice) return false;
+      if (_maxPrice != null && p.numericPrice > _maxPrice!) return false;
       if (_inStockOnly && !p.inStock) return false;
       return true;
     }).toList();
@@ -73,8 +92,10 @@ class _ProductsPageState extends State<ProductsPage> {
         filtered.sort((a, b) => b.rating.compareTo(a.rating));
       case 'Discount':
         filtered.sort((a, b) {
-          final da = int.tryParse(a.discount.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-          final db = int.tryParse(b.discount.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+          final da =
+              int.tryParse(a.discount.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+          final db =
+              int.tryParse(b.discount.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
           return db.compareTo(da);
         });
       default:
@@ -84,9 +105,14 @@ class _ProductsPageState extends State<ProductsPage> {
   }
 
   Widget _buildFilterDrawer() {
+    final highestPrice = catalogProducts.value.fold<int>(
+      10000,
+      (maxP, p) => p.numericPrice > maxP ? p.numericPrice : maxP,
+    );
+    final double catalogMax = (((highestPrice + 499) ~/ 500) * 500).toDouble();
     String tempCat = _selectedCategory;
     String tempBrand = _selectedBrand;
-    double tempMax = _maxPrice;
+    double tempMax = (_maxPrice ?? catalogMax).clamp(200.0, catalogMax);
     bool tempInStock = _inStockOnly;
 
     return Drawer(
@@ -123,7 +149,7 @@ class _ProductsPageState extends State<ProductsPage> {
                             onPressed: () => setDrawerState(() {
                               tempCat = 'All';
                               tempBrand = 'All';
-                              tempMax = 10000;
+                              tempMax = catalogMax;
                               tempInStock = false;
                             }),
                             icon: const Icon(
@@ -224,7 +250,7 @@ class _ProductsPageState extends State<ProductsPage> {
                       Slider(
                         value: tempMax,
                         min: 200,
-                        max: 10000,
+                        max: catalogMax,
                         divisions: 49,
                         activeColor: navyBlue,
                         onChanged: (v) => setDrawerState(() => tempMax = v),
@@ -259,6 +285,7 @@ class _ProductsPageState extends State<ProductsPage> {
                         _selectedBrand = tempBrand;
                         _maxPrice = tempMax;
                         _inStockOnly = tempInStock;
+                        _currentPage = 0;
                       });
                       Navigator.pop(context);
                     },
@@ -280,13 +307,19 @@ class _ProductsPageState extends State<ProductsPage> {
       backgroundColor: Colors.white,
       drawer: _buildFilterDrawer(),
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushReplacementNamed(context, '/');
+            }
+          },
+        ),
         title: const Text('All Products'),
         actions: [
-          IconButton(
-            tooltip: 'Compare',
-            icon: const Icon(Icons.compare_arrows),
-            onPressed: () => Navigator.pushNamed(context, '/compare'),
-          ),
           IconButton(
             tooltip: 'Wishlist',
             icon: const Icon(Icons.favorite_border),
@@ -316,13 +349,19 @@ class _ProductsPageState extends State<ProductsPage> {
                               icon: const Icon(Icons.clear, color: navyBlue),
                               onPressed: () {
                                 _searchCtrl.clear();
-                                setState(() => _searchQuery = '');
+                                setState(() {
+                                  _searchQuery = '';
+                                  _currentPage = 0;
+                                });
                               },
                             )
                           : null,
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     ),
-                    onChanged: (v) => setState(() => _searchQuery = v),
+                    onChanged: (v) => setState(() {
+                      _searchQuery = v;
+                      _currentPage = 0;
+                    }),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -336,7 +375,10 @@ class _ProductsPageState extends State<ProductsPage> {
                 PopupMenuButton<String>(
                   initialValue: _selectedSort,
                   color: Colors.white,
-                  onSelected: (val) => setState(() => _selectedSort = val),
+                  onSelected: (val) => setState(() {
+                    _selectedSort = val;
+                    _currentPage = 0;
+                  }),
                   itemBuilder: (context) => _sortOptions.map((opt) {
                     final label = opt['label'] as String;
                     final icon = opt['icon'] as IconData;
@@ -403,21 +445,31 @@ class _ProductsPageState extends State<ProductsPage> {
                 final active = _applyFiltersAndSort(products);
                 if (active.isEmpty) {
                   return const Center(
-                    child: Text('No products match your search or filters.',
-                        style: TextStyle(color: navyBlue)),
+                    child: Text(
+                      'No products match your search or filters.',
+                      style: TextStyle(color: navyBlue),
+                    ),
                   );
                 }
-                return GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 230,
-                    mainAxisExtent: 356,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemCount: active.length,
-                  itemBuilder: (context, index) {
-                    final product = active[index];
+                final totalPages = (active.length / _pageSize).ceil();
+                final safePage = _currentPage.clamp(0, totalPages - 1);
+                final start = safePage * _pageSize;
+                final pageItems = active.skip(start).take(_pageSize).toList();
+                return Column(
+                  children: [
+                    Expanded(
+                      child: GridView.builder(
+                        padding: const EdgeInsets.all(16),
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 230,
+                          mainAxisExtent: 356,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
+                        itemCount: pageItems.length,
+                        itemBuilder: (context, index) {
+                          final product = pageItems[index];
                     return ProductCard(
                       product: product,
                       title: product.title,
@@ -460,6 +512,43 @@ class _ProductsPageState extends State<ProductsPage> {
                       },
                     );
                   },
+                ),
+                    ),
+                    if (totalPages > 1)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            OutlinedButton(
+                              onPressed: safePage > 0
+                                  ? () => setState(() => _currentPage = safePage - 1)
+                                  : null,
+                              child: const Text('Previous'),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              child: Text(
+                                'Page ${safePage + 1} of $totalPages',
+                                style: const TextStyle(
+                                  color: navyBlue,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            OutlinedButton(
+                              onPressed: safePage < totalPages - 1
+                                  ? () => setState(() => _currentPage = safePage + 1)
+                                  : null,
+                              child: const Text('Next'),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 );
               },
             ),

@@ -23,7 +23,6 @@ class _CancelOrderPageState extends State<CancelOrderPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('Cancel Order')),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -68,14 +67,25 @@ class _CancelOrderPageState extends State<CancelOrderPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red.shade700,
                 ),
-                onPressed: () {
+                onPressed: () async {
+                  final error = await transitionOrderStatus(
+                    documentId: widget.order.documentId,
+                    targetStatus: 'Cancelled',
+                    reason: _reason,
+                  );
+                  if (!context.mounted) return;
+                  if (error != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(error),
+                        backgroundColor: Colors.red.shade700,
+                      ),
+                    );
+                    return;
+                  }
                   updateOrderStatus(
                     widget.order.orderNumber,
                     status: 'Cancelled',
-                    paymentStatus:
-                        widget.order.paymentMethod == 'Cash on Delivery'
-                        ? 'Cancelled'
-                        : 'Refund Initiated',
                   );
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(

@@ -41,7 +41,9 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
     return ValueListenableBuilder<List<ProductReview>>(
       valueListenable: productReviews,
       builder: (context, allReviews, _) {
-        final list = allReviews.where((r) => r.productId == widget.product.id).toList();
+        final list = allReviews
+            .where((r) => r.productId == widget.product.id)
+            .toList();
         final totalCount = list.length;
         final avg = totalCount == 0
             ? widget.product.rating
@@ -52,7 +54,8 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
           counts[r.rating] = (counts[r.rating] ?? 0) + 1;
         }
         final maxCount = counts.values.fold<int>(1, (a, b) => a > b ? a : b);
-        final canReview = isLoggedIn.value && hasUserPurchasedProduct(widget.product.id);
+        final canReview =
+            isLoggedIn.value && hasUserPurchasedProduct(widget.product.id);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +63,11 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
             const Divider(height: 32),
             const Text(
               'Ratings and Reviews',
-              style: TextStyle(color: navyBlue, fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: navyBlue,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 14),
             Row(
@@ -85,7 +92,10 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                     Text(
                       '$totalCount Ratings &\n$totalCount Reviews',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: navyBlue.withValues(alpha: 0.7), fontSize: 12),
+                      style: TextStyle(
+                        color: navyBlue.withValues(alpha: 0.7),
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -103,7 +113,11 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                               width: 26,
                               child: Text(
                                 '$star ★',
-                                style: const TextStyle(color: navyBlue, fontSize: 12, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  color: navyBlue,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -113,9 +127,13 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                                 child: LinearProgressIndicator(
                                   value: ratio,
                                   minHeight: 6,
-                                  backgroundColor: navyBlue.withValues(alpha: 0.12),
+                                  backgroundColor: navyBlue.withValues(
+                                    alpha: 0.12,
+                                  ),
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    star >= 3 ? Colors.green.shade600 : Colors.orange.shade600,
+                                    star >= 3
+                                        ? Colors.green.shade600
+                                        : Colors.orange.shade600,
                                   ),
                                 ),
                               ),
@@ -126,7 +144,10 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                               child: Text(
                                 '$count',
                                 textAlign: TextAlign.right,
-                                style: TextStyle(color: navyBlue.withValues(alpha: 0.75), fontSize: 12),
+                                style: TextStyle(
+                                  color: navyBlue.withValues(alpha: 0.75),
+                                  fontSize: 12,
+                                ),
                               ),
                             ),
                           ],
@@ -181,7 +202,10 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                           const SizedBox(height: 4),
                           Text(
                             r.comment,
-                            style: TextStyle(color: navyBlue.withValues(alpha: 0.85), fontSize: 13),
+                            style: TextStyle(
+                              color: navyBlue.withValues(alpha: 0.85),
+                              fontSize: 13,
+                            ),
                           ),
                         ],
                       ),
@@ -193,7 +217,11 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
             const Divider(height: 24),
             const Text(
               'Add a review',
-              style: TextStyle(color: navyBlue, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: navyBlue,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 8),
             if (!canReview)
@@ -206,7 +234,11 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.verified_user_outlined, color: navyBlue, size: 18),
+                    Icon(
+                      Icons.verified_user_outlined,
+                      color: navyBlue,
+                      size: 18,
+                    ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -220,11 +252,17 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
             else ...[
               Row(
                 children: [
-                  const Text('Your rating * ', style: TextStyle(color: navyBlue, fontSize: 13)),
+                  const Text(
+                    'Your rating * ',
+                    style: TextStyle(color: navyBlue, fontSize: 13),
+                  ),
                   ...List.generate(
                     5,
                     (i) => IconButton(
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
                       padding: EdgeInsets.zero,
                       icon: Icon(
                         i < _selectedRating ? Icons.star : Icons.star_border,
@@ -236,7 +274,11 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                   const SizedBox(width: 6),
                   Text(
                     _ratingLabel(_selectedRating),
-                    style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 12),
+                    style: TextStyle(
+                      color: Colors.green.shade700,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -258,13 +300,19 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
                   if (!context.mounted) return;
                   if (err != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(err), backgroundColor: Colors.red.shade700),
+                      SnackBar(
+                        content: Text(err),
+                        backgroundColor: Colors.red.shade700,
+                      ),
                     );
                     return;
                   }
                   _reviewCtrl.clear();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Review submitted!'), backgroundColor: navyBlue),
+                    const SnackBar(
+                      content: Text('Review submitted!'),
+                      backgroundColor: navyBlue,
+                    ),
                   );
                 },
                 child: const Text('Submit Review'),
@@ -276,4 +324,3 @@ class _ProductReviewsSectionState extends State<ProductReviewsSection> {
     );
   }
 }
-

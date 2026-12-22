@@ -1,26 +1,31 @@
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const { test } = require('node:test');
 
-function verifyRazorpaySignature(orderId, paymentId, signature, secret) {
-  if (!orderId || !paymentId || !signature || !secret) return false;
-  const expected = crypto
-    .createHmac('sha256', secret)
-    .update(`${orderId}|${paymentId}`)
-    .digest('hex');
-  const a = Buffer.from(expected, 'utf8');
-  const b = Buffer.from(signature, 'utf8');
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
+const {
+  LEGAL_TRANSITIONS,
+  resolveServerUnitPrice,
+  computeInclusiveGst,
+} = require('../lib/index.js');
 
-test('HMAC-SHA256 payment signature verification accepts valid & rejects forged signatures', () => {
-  const secret = 'test_sandbox_secret_123';
-  const orderId = 'order_test_001';
-  const paymentId = 'pay_test_001';
-  const validSig = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
-
-  assert.equal(verifyRazorpaySignature(orderId, paymentId, validSig, secret), true);
-  assert.equal(verifyRazorpaySignature(orderId, paymentId, 'forged_sig', secret), false);
-  assert.equal(verifyRazorpaySignature(orderId, 'other_pay', validSig, secret), false);
+test('COD order transition state machine enforces legal transitions', () => {
+  assert.ok(LEGAL_TRANSITIONS.Placed.includes('Confirmed'));
+  assert.ok(LEGAL_TRANSITIONS.Placed.includes('Cancelled'));
+  assert.equal(LEGAL_TRANSITIONS.Cancelled.length, 0);
+  assert.equal(LEGAL_TRANSITIONS.Returned.length, 0);
 });
 
+test('Server unit price resolves variantPrices and ignores invalid variants', () => {
+  const product = {
+    numericPrice: 1450,
+    variantPrices: { '1.5 sq.mm | 1 Core': 1680, '2.5 sq.mm | 1 Core': 2450 },
+  };
+  assert.equal(resolveServerUnitPrice(product, '2.5 sq.mm | 1 Core'), 2450);
+  assert.equal(resolveServerUnitPrice(product, 'unknown_variant'), 1450);
+  assert.equal(resolveServerUnitPrice(product, ''), 1450);
+});
+
+test('Server inclusive GST calculation matches 18% inclusive formula', () => {
+  assert.equal(computeInclusiveGst(1180, true), 180);
+  assert.equal(computeInclusiveGst(1180, false), 0);
+  assert.equal(computeInclusiveGst(0, true), 0);
+});

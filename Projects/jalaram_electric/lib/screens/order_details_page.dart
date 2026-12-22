@@ -14,7 +14,6 @@ class OrderDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: Text('Order #${order.orderNumber}')),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -123,7 +122,7 @@ class OrderDetailsPage extends StatelessWidget {
                 icon: const Icon(Icons.receipt_long_outlined),
                 label: const Text('Invoice'),
               ),
-              if (order.status == 'Active')
+              if (normalizeOrderStatus(order.status) == 'Active')
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red.shade700,
@@ -137,7 +136,7 @@ class OrderDetailsPage extends StatelessWidget {
                   icon: const Icon(Icons.cancel_outlined),
                   label: const Text('Cancel Order'),
                 ),
-              if (order.status == 'Completed')
+              if (normalizeOrderStatus(order.status) == 'Completed')
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(foregroundColor: navyBlue),
                   onPressed: () => Navigator.push(
@@ -148,6 +147,42 @@ class OrderDetailsPage extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.assignment_return_outlined),
                   label: const Text('Return / Refund'),
+                ),
+              if (order.items.isNotEmpty)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: navyBlue),
+                  onPressed: () async {
+                    int addedCount = 0;
+                    for (final item in order.items) {
+                      bool addedAny = false;
+                      for (var i = 0; i < item.quantity; i++) {
+                        final ok = await addToCart(
+                          item.product,
+                          variantLabel: item.variantLabel,
+                          customUnitPrice: item.unitPrice,
+                        );
+                        if (ok) addedAny = true;
+                      }
+                      if (addedAny) addedCount++;
+                    }
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          addedCount > 0
+                              ? 'Added $addedCount item(s) to your cart.'
+                              : 'Items could not be reordered (check stock/sign-in).',
+                        ),
+                        backgroundColor:
+                            addedCount > 0 ? navyBlue : Colors.red.shade700,
+                      ),
+                    );
+                    if (addedCount > 0) {
+                      Navigator.pushNamed(context, '/cart');
+                    }
+                  },
+                  icon: const Icon(Icons.replay),
+                  label: const Text('Reorder'),
                 ),
             ],
           ),

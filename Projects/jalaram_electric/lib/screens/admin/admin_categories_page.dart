@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../services/shop_state.dart';
 
 class AdminCategoriesPage extends StatelessWidget {
@@ -10,7 +11,10 @@ class AdminCategoriesPage extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add New Category', style: TextStyle(color: navyBlue)),
+        title: const Text(
+          'Add New Category',
+          style: TextStyle(color: navyBlue),
+        ),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -25,12 +29,17 @@ class AdminCategoriesPage extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               final name = ctrl.text.trim();
-              if (name.isNotEmpty) {
-                addAppCategory(name);
-              }
+              final err = await addAppCategory(name);
+              if (!context.mounted) return;
               Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(err ?? 'Category "$name" added'),
+                  backgroundColor: err != null ? Colors.red.shade700 : navyBlue,
+                ),
+              );
             },
             child: const Text('Add'),
           ),
@@ -44,8 +53,11 @@ class AdminCategoriesPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 12,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,8 +96,10 @@ class AdminCategoriesPage extends StatelessWidget {
               builder: (context, categories, _) {
                 return ListView.separated(
                   itemCount: categories.length,
-                  separatorBuilder: (_, _) =>
-                      Divider(height: 1, color: navyBlue.withValues(alpha: 0.1)),
+                  separatorBuilder: (_, _) => Divider(
+                    height: 1,
+                    color: navyBlue.withValues(alpha: 0.1),
+                  ),
                   itemBuilder: (context, index) => ListTile(
                     leading: const CircleAvatar(
                       backgroundColor: navyBlue,
@@ -102,11 +116,26 @@ class AdminCategoriesPage extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    trailing: const Text(
-                      'Active',
-                      style: TextStyle(
-                        color: Colors.green,
-                        fontWeight: FontWeight.bold,
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (value) async {
+                        if (value == 'delete') {
+                          await FirebaseFirestore.instance
+                              .collection('categories')
+                              .doc(categories[index])
+                              .delete();
+                          appCategories.value = List<String>.from(categories)
+                            ..removeAt(index);
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
+                      child: const Text(
+                        'Active',
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -119,4 +148,3 @@ class AdminCategoriesPage extends StatelessWidget {
     );
   }
 }
-

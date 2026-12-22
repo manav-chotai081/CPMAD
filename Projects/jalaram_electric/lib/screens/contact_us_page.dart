@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/store_config.dart';
+import '../services/app_settings.dart';
+import '../widgets/app_footer.dart';
 
 class ContactUsPage extends StatelessWidget {
   const ContactUsPage({super.key});
@@ -19,52 +22,46 @@ class ContactUsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('Contact Us')),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(title: Text(tr('contact_us'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const _ContactTile(
+            Icons.person_outline,
+            'Contact Person',
+            StoreConfig.contactPerson,
+          ),
           _ContactTile(
             Icons.store_outlined,
-            'Shop Address',
-            '12, Jalaram Nagar, Main Market Road, Rajkot - 360001',
-            onTap: () => _launch(
-              context,
-              'https://www.google.com/maps/search/?api=1&query=Rajkot+Gujarat',
-            ),
+            'Shop Address (Tap for Google Maps)',
+            StoreConfig.address,
+            onTap: () => _launch(context, StoreConfig.googleMapsUrl),
           ),
           _ContactTile(
             Icons.phone_outlined,
             'Phone',
-            '+91 98765 43210',
-            onTap: () => _launch(context, 'tel:+919876543210'),
+            StoreConfig.phone,
+            onTap: () => _launch(context, StoreConfig.phoneTel),
           ),
           _ContactTile(
             Icons.email_outlined,
             'Email',
-            'support@jalaramelectric.com',
-            onTap: () => _launch(context, 'mailto:support@jalaramelectric.com'),
+            StoreConfig.email,
+            onTap: () => _launch(context, StoreConfig.emailMailto),
           ),
           const _ContactTile(
             Icons.access_time,
-            'Business Hours',
-            'Mon – Sat: 9:00 AM – 8:00 PM',
-          ),
-          _ContactTile(
-            Icons.chat_outlined,
-            'WhatsApp',
-            '+91 98765 43210 (Tap to chat)',
-            onTap: () => _launch(context, 'https://wa.me/919876543210'),
+            'Working Hours',
+            StoreConfig.businessHours,
           ),
           _ContactTile(
             Icons.map_outlined,
-            'Directions',
-            'Near Main Market Circle, Rajkot, Gujarat',
-            onTap: () => _launch(
-              context,
-              'https://www.google.com/maps/search/?api=1&query=Rajkot+Gujarat',
-            ),
+            'Google Maps Location',
+            'Sanganva Chowk, Diwanpara, Rajkot (Open Maps)',
+            onTap: () => _launch(context, StoreConfig.googleMapsUrl),
           ),
+          const AppFooter(),
         ],
       ),
     );
@@ -80,26 +77,27 @@ class _ContactTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const navyBlue = Color(0xFF001F54);
+    final cs = Theme.of(context).colorScheme;
+    final fg = cs.onSurface;
     return Card(
-      color: Colors.white,
+      color: Theme.of(context).cardColor,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: navyBlue.withValues(alpha: 0.2)),
+        side: BorderSide(color: fg.withValues(alpha: 0.2)),
       ),
       child: ListTile(
-        leading: Icon(icon, color: navyBlue),
+        leading: Icon(icon, color: cs.primary),
         title: Text(
           title,
-          style: const TextStyle(color: navyBlue, fontWeight: FontWeight.bold),
+          style: TextStyle(color: fg, fontWeight: FontWeight.bold),
         ),
         subtitle: Text(
           subtitle,
-          style: TextStyle(color: navyBlue.withValues(alpha: 0.8)),
+          style: TextStyle(color: fg.withValues(alpha: 0.8)),
         ),
         trailing: onTap != null
-            ? const Icon(Icons.open_in_new, size: 18, color: navyBlue)
+            ? Icon(Icons.open_in_new, size: 18, color: cs.primary)
             : null,
         onTap: onTap,
       ),

@@ -351,7 +351,6 @@ class _SignUpPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('Sign Up')),
       body: LayoutBuilder(
         builder: (context, constraints) {

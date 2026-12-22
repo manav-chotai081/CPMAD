@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../config/store_config.dart';
 import '../services/auth_state.dart';
 import '../services/shop_state.dart';
+import '../widgets/app_footer.dart';
 import 'product_detail_page.dart';
 
 class CartPage extends StatefulWidget {
@@ -12,7 +14,9 @@ class CartPage extends StatefulWidget {
 
 class _CartPageState extends State<CartPage> {
   static const Color navyBlue = Color(0xFF001F54);
-  final TextEditingController _promoCtrl = TextEditingController(text: appliedCoupon.value);
+  final TextEditingController _promoCtrl = TextEditingController(
+    text: appliedCoupon.value,
+  );
 
   @override
   void dispose() {
@@ -23,7 +27,9 @@ class _CartPageState extends State<CartPage> {
   void _applyPromo(int subtotal) {
     final res = validateCoupon(subtotal, _promoCtrl.text);
     setState(() {
-      appliedCoupon.value = res.valid ? _promoCtrl.text.trim().toUpperCase() : '';
+      appliedCoupon.value = res.valid
+          ? _promoCtrl.text.trim().toUpperCase()
+          : '';
     });
     if (res.message.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -38,7 +44,6 @@ class _CartPageState extends State<CartPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('My Cart')),
       body: ValueListenableBuilder<bool>(
         valueListenable: isLoggedIn,
@@ -108,11 +113,16 @@ class _CartPageState extends State<CartPage> {
                         const SizedBox(height: 8),
                         Text(
                           'Browse products to add items to your cart.',
-                          style: TextStyle(color: navyBlue.withValues(alpha: 0.7)),
+                          style: TextStyle(
+                            color: navyBlue.withValues(alpha: 0.7),
+                          ),
                         ),
                         const SizedBox(height: 20),
                         ElevatedButton(
-                          onPressed: () => Navigator.pushReplacementNamed(context, '/products'),
+                          onPressed: () => Navigator.pushReplacementNamed(
+                            context,
+                            '/products',
+                          ),
                           child: const Text('Browse Products'),
                         ),
                       ],
@@ -149,7 +159,9 @@ class _CartPageState extends State<CartPage> {
                         padding: const EdgeInsets.only(bottom: 10),
                         decoration: BoxDecoration(
                           border: Border(
-                            bottom: BorderSide(color: navyBlue.withValues(alpha: 0.2)),
+                            bottom: BorderSide(
+                              color: navyBlue.withValues(alpha: 0.2),
+                            ),
                           ),
                         ),
                         child: const Row(
@@ -194,7 +206,9 @@ class _CartPageState extends State<CartPage> {
                           ],
                         ),
                       ),
-                      ...items.map((cartItem) => _CartItemRow(cartItem: cartItem)),
+                      ...items.map(
+                        (cartItem) => _CartItemRow(cartItem: cartItem),
+                      ),
                     ],
                   );
 
@@ -203,7 +217,9 @@ class _CartPageState extends State<CartPage> {
                     decoration: BoxDecoration(
                       color: navyBlue.withValues(alpha: 0.04),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: navyBlue.withValues(alpha: 0.12)),
+                      border: Border.all(
+                        color: navyBlue.withValues(alpha: 0.12),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -235,7 +251,9 @@ class _CartPageState extends State<CartPage> {
                                   controller: _promoCtrl,
                                   decoration: const InputDecoration(
                                     hintText: 'JALARAM10 / SAVE100',
-                                    contentPadding: EdgeInsets.symmetric(horizontal: 10),
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
                                     fillColor: Colors.white,
                                     filled: true,
                                   ),
@@ -256,23 +274,82 @@ class _CartPageState extends State<CartPage> {
                                 onPressed: () => _applyPromo(subtotal),
                                 child: const Text(
                                   'APPLY',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
                           ],
                         ),
+                        if (appliedCoupon.value.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Chip(
+                                label: Text(
+                                  'Applied: ${appliedCoupon.value}',
+                                  style: const TextStyle(
+                                    color: navyBlue,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                backgroundColor: Colors.amber.shade100,
+                                deleteIcon: const Icon(
+                                  Icons.close,
+                                  size: 16,
+                                  color: navyBlue,
+                                ),
+                                onDeleted: () {
+                                  setState(() {
+                                    removeCoupon();
+                                    _promoCtrl.clear();
+                                  });
+                                },
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  setState(() {
+                                    removeCoupon();
+                                    _promoCtrl.clear();
+                                  });
+                                },
+                                child: const Text(
+                                  'Remove Coupon',
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const Divider(height: 28),
-                        _SummaryLine('SUBTOTAL', '₹${totals.subtotal}', bold: true),
+                        _SummaryLine(
+                          'SUBTOTAL',
+                          '₹${totals.subtotal}',
+                          bold: true,
+                        ),
                         if (totals.discount > 0)
                           _SummaryLine('Discount', '-₹${totals.discount}'),
                         _SummaryLine(
                           'Shipping',
-                          totals.deliveryFee == 0 ? 'FREE' : '₹${totals.deliveryFee}',
+                          totals.deliveryFee == 0
+                              ? 'FREE'
+                              : '₹${totals.deliveryFee}',
                         ),
                         const _SummaryLine('GST', 'Included'),
                         const Divider(height: 24, color: navyBlue),
-                        _SummaryLine('ESTIMATED TOTAL', '₹${totals.total}', bold: true),
+                        _SummaryLine(
+                          'ESTIMATED TOTAL',
+                          '₹${totals.total}',
+                          bold: true,
+                        ),
                         const SizedBox(height: 18),
                         SizedBox(
                           height: 46,
@@ -284,7 +361,8 @@ class _CartPageState extends State<CartPage> {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
-                            onPressed: () => Navigator.pushNamed(context, '/checkout'),
+                            onPressed: () =>
+                                Navigator.pushNamed(context, '/checkout'),
                             child: const Text(
                               'CHECKOUT',
                               style: TextStyle(
@@ -297,7 +375,7 @@ class _CartPageState extends State<CartPage> {
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Need help? Call us at +91 98765 43210',
+                          'Need help? Call ${StoreConfig.contactPerson}: ${StoreConfig.phone}',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: navyBlue.withValues(alpha: 0.7),
@@ -309,28 +387,40 @@ class _CartPageState extends State<CartPage> {
                   );
 
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1120),
-                        child: isWide
-                            ? Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(flex: 7, child: itemsSection),
-                                  const SizedBox(width: 28),
-                                  Expanded(flex: 3, child: summarySection),
-                                ],
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  itemsSection,
-                                  const SizedBox(height: 24),
-                                  summarySection,
-                                ],
-                              ),
-                      ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1120),
+                              child: isWide
+                                  ? Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(flex: 7, child: itemsSection),
+                                        const SizedBox(width: 28),
+                                        Expanded(
+                                          flex: 3,
+                                          child: summarySection,
+                                        ),
+                                      ],
+                                    )
+                                  : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        itemsSection,
+                                        const SizedBox(height: 24),
+                                        summarySection,
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ),
+                        const AppFooter(),
+                      ],
                     ),
                   );
                 },
@@ -373,7 +463,9 @@ class _CartItemRow extends StatelessWidget {
                 GestureDetector(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => ProductDetailPage(product: product)),
+                    MaterialPageRoute(
+                      builder: (_) => ProductDetailPage(product: product),
+                    ),
                   ),
                   child: Container(
                     width: 72,
@@ -413,12 +505,18 @@ class _CartItemRow extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'ITEM NO: ${product.sku}',
-                        style: TextStyle(color: navyBlue.withValues(alpha: 0.65), fontSize: 11),
+                        style: TextStyle(
+                          color: navyBlue.withValues(alpha: 0.65),
+                          fontSize: 11,
+                        ),
                       ),
                       if (cartItem.variantLabel.isNotEmpty)
                         Text(
                           'VARIANT: ${cartItem.variantLabel}',
-                          style: TextStyle(color: navyBlue.withValues(alpha: 0.65), fontSize: 11),
+                          style: TextStyle(
+                            color: navyBlue.withValues(alpha: 0.65),
+                            fontSize: 11,
+                          ),
                         ),
                       const SizedBox(height: 6),
                       Row(
@@ -432,10 +530,16 @@ class _CartItemRow extends StatelessWidget {
                             ),
                           ),
                           IconButton(
-                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
                             padding: EdgeInsets.zero,
                             iconSize: 18,
-                            icon: const Icon(Icons.remove_circle_outline, color: navyBlue),
+                            icon: const Icon(
+                              Icons.remove_circle_outline,
+                              color: navyBlue,
+                            ),
                             onPressed: () => updateCartQuantity(product.id, -1),
                           ),
                           Text(
@@ -447,10 +551,16 @@ class _CartItemRow extends StatelessWidget {
                             ),
                           ),
                           IconButton(
-                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
                             padding: EdgeInsets.zero,
                             iconSize: 18,
-                            icon: const Icon(Icons.add_circle_outline, color: navyBlue),
+                            icon: const Icon(
+                              Icons.add_circle_outline,
+                              color: navyBlue,
+                            ),
                             onPressed: () => updateCartQuantity(product.id, 1),
                           ),
                         ],
@@ -538,7 +648,10 @@ class _SummaryLine extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [Text(label, style: style), Text(value, style: style)],
+        children: [
+          Text(label, style: style),
+          Text(value, style: style),
+        ],
       ),
     );
   }

@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 class Product {
@@ -65,6 +68,8 @@ class Product {
     String? subcategory,
     String? brand,
     String? sku,
+    String? imageUrl,
+    List<String>? images,
     String? price,
     String? mrp,
     String? discount,
@@ -78,8 +83,8 @@ class Product {
       subcategory: subcategory ?? this.subcategory,
       brand: brand ?? this.brand,
       sku: sku ?? this.sku,
-      imageUrl: imageUrl,
-      images: images,
+      imageUrl: imageUrl ?? this.imageUrl,
+      images: images ?? this.images,
       badge: badge,
       rating: rating,
       reviews: reviews,
@@ -129,7 +134,7 @@ class Product {
         (map['stockQty'] as num?)?.toInt() ??
         (((map['inStock'] as bool?) ?? true) ? 25 : 0);
     return Product(
-      id: (map['id'] as String?) ?? '',
+      id: (map['id'] as String?) ?? (map['productId'] as String?) ?? '',
       title: (map['title'] as String?) ?? '',
       category: (map['category'] as String?) ?? '',
       subcategory: (map['subcategory'] as String?) ?? 'General',
@@ -141,7 +146,9 @@ class Product {
       rating: (map['rating'] as num?)?.toDouble() ?? 4.0,
       reviews: (map['reviews'] as String?) ?? '0',
       boughtText: (map['boughtText'] as String?) ?? '',
-      price: (map['price'] as String?) ?? '₹0',
+      price:
+          (map['price'] as String?) ??
+          '₹${(map['unitPrice'] as num?)?.toInt() ?? 0}',
       mrp: (map['mrp'] as String?) ?? '₹0',
       discount: (map['discount'] as String?) ?? '0%',
       deliveryText: (map['deliveryText'] as String?) ?? '',
@@ -455,6 +462,7 @@ class DeliveryAddress {
 }
 
 class OrderModel {
+  final String documentId;
   final String orderNumber;
   final List<CartItem> items;
   final int subtotal;
@@ -470,9 +478,12 @@ class OrderModel {
   final String
   status; // Placed, Confirmed, Packed, Dispatched, Out for Delivery, Delivered, Cancelled, Returned
   final int trackingStep; // 0..5
+  final String courierName;
+  final String trackingNumber;
   final String createdAt;
 
   const OrderModel({
+    this.documentId = '',
     required this.orderNumber,
     required this.items,
     required this.subtotal,
@@ -487,6 +498,8 @@ class OrderModel {
     required this.address,
     this.status = 'Active',
     this.trackingStep = 1,
+    this.courierName = '',
+    this.trackingNumber = '',
     required this.createdAt,
   });
 
@@ -495,8 +508,11 @@ class OrderModel {
     String? paymentStatus,
     int? trackingStep,
     String? transactionRef,
+    String? courierName,
+    String? trackingNumber,
   }) {
     return OrderModel(
+      documentId: documentId,
       orderNumber: orderNumber,
       items: items,
       subtotal: subtotal,
@@ -511,6 +527,8 @@ class OrderModel {
       address: address,
       status: status ?? this.status,
       trackingStep: trackingStep ?? this.trackingStep,
+      courierName: courierName ?? this.courierName,
+      trackingNumber: trackingNumber ?? this.trackingNumber,
       createdAt: createdAt,
     );
   }
@@ -526,14 +544,26 @@ final ValueNotifier<List<String>> appCategories = ValueNotifier<List<String>>([
   'Protection',
 ]);
 
-void addAppCategory(String name) {
+Future<String?> addAppCategory(String name) async {
   final trimmed = name.trim();
-  if (trimmed.isEmpty) return;
-  if (appCategories.value.any((c) => c.toLowerCase() == trimmed.toLowerCase())) {
-    return;
+  if (trimmed.isEmpty) return 'Category name cannot be empty.';
+  if (appCategories.value.any(
+    (c) => c.toLowerCase() == trimmed.toLowerCase(),
+  )) {
+    return 'Category "$trimmed" already exists.';
   }
-  appCategories.value = [...appCategories.value, trimmed];
+  try {
+    await _db
+        .collection('categories')
+        .doc(trimmed)
+        .set({'name': trimmed, 'active': true}, SetOptions(merge: true));
+    appCategories.value = [...appCategories.value, trimmed];
+    return null;
+  } catch (e) {
+    return 'Failed to save category: $e';
+  }
 }
+
 final ValueNotifier<List<CartItem>> cartItems = ValueNotifier<List<CartItem>>(
   [],
 );
@@ -543,11 +573,27 @@ final ValueNotifier<List<Product>> wishlistItems = ValueNotifier<List<Product>>(
 final ValueNotifier<List<Product>> compareItems = ValueNotifier<List<Product>>(
   [],
 );
+final ValueNotifier<List<Product>> recentlyViewedProducts =
+    ValueNotifier<List<Product>>([]);
+
+void recordProductView(Product product) {
+  final updated = [
+    product,
+    ...recentlyViewedProducts.value.where((p) => p.id != product.id),
+  ];
+  recentlyViewedProducts.value = updated.take(20).toList();
+}
+
+void removeCoupon() {
+  appliedCoupon.value = '';
+}
 final ValueNotifier<List<String>> recentSearches = ValueNotifier<List<String>>([
   'Copper Wire',
   'LED Bulb',
   'MCB 32A',
 ]);
+final ValueNotifier<List<Product>> recentlyViewed =
+    ValueNotifier<List<Product>>([]);
 final ValueNotifier<List<DeliveryAddress>> addresses =
     ValueNotifier<List<DeliveryAddress>>([]);
 final ValueNotifier<String?> selectedAddressId = ValueNotifier<String?>(null);
@@ -555,6 +601,12 @@ final ValueNotifier<List<OrderModel>> orders = ValueNotifier<List<OrderModel>>(
   [],
 );
 final ValueNotifier<String> appliedCoupon = ValueNotifier<String>('');
+final ValueNotifier<int> freeDeliveryThreshold = ValueNotifier<int>(999);
+final ValueNotifier<int> standardDeliveryFee = ValueNotifier<int>(60);
+final ValueNotifier<bool> gstInclusivePricing = ValueNotifier<bool>(true);
+final ValueNotifier<String> configuredGstin = ValueNotifier<String>(
+  '24ABCDE1234F1Z5',
+);
 final ValueNotifier<List<CouponModel>> availableCoupons =
     ValueNotifier<List<CouponModel>>([
       const CouponModel(
@@ -613,13 +665,15 @@ Future<void> loadUserShopData(String uid) async {
 
     // Load wishlist
     final wishSnap = await userDoc.collection('wishlist').get();
-    wishlistItems.value =
-        wishSnap.docs.map((d) => Product.fromMap(d.data())).toList();
+    wishlistItems.value = wishSnap.docs
+        .map((d) => Product.fromMap(d.data()))
+        .toList();
 
     // Load addresses
     final addrSnap = await userDoc.collection('addresses').get();
-    final loadedAddresses =
-        addrSnap.docs.map((d) => DeliveryAddress.fromMap(d.data())).toList();
+    final loadedAddresses = addrSnap.docs
+        .map((d) => DeliveryAddress.fromMap(d.data()))
+        .toList();
     addresses.value = loadedAddresses;
     if (loadedAddresses.isNotEmpty) {
       final def = loadedAddresses.firstWhere(
@@ -628,8 +682,302 @@ Future<void> loadUserShopData(String uid) async {
       );
       selectedAddressId.value = def.id;
     }
-  } catch (_) {
-    // Safe fallback when offline or in unit tests without Firebase.
+  } catch (error) {
+    debugPrint('Unable to load saved cart, wishlist, or addresses: $error');
+  }
+
+  await loadUserOrders(uid);
+  await loadCatalogProducts();
+  await loadCouponsIfSignedIn();
+}
+
+Future<void> loadUserOrders(String uid) async {
+  try {
+    final ordersSnap = await _db
+        .collection('orders')
+        .where('userId', isEqualTo: uid)
+        .get();
+    final loadedOrders = ordersSnap.docs.map((doc) {
+      final data = doc.data();
+      final rawItems = (data['items'] as List<dynamic>?) ?? [];
+      final items = rawItems.map((rawItem) {
+        final item = Map<String, dynamic>.from(rawItem as Map);
+        final productId =
+            (item['productId'] as String?) ?? (item['id'] as String?) ?? '';
+        Product? product;
+        for (final candidate in catalogProducts.value) {
+          if (candidate.id == productId) {
+            product = candidate;
+            break;
+          }
+        }
+        product ??= Product.fromMap({...item, 'id': productId});
+        final variantLabel =
+            (item['variantLabel'] as String?) ??
+            (item['variantKey'] as String?) ??
+            '';
+        return CartItem(
+          product: product,
+          quantity: (item['quantity'] as num?)?.toInt() ?? 1,
+          variantLabel: variantLabel,
+          unitPrice: (item['unitPrice'] as num?)?.toInt(),
+        );
+      }).toList();
+      final addressData = data['addressSnapshot'];
+      final address = addressData is Map
+          ? (addressData['formatted'] as String?) ?? ''
+          : (data['address'] as String?) ?? '';
+      final createdAtValue = data['createdAt'];
+      final createdAt = createdAtValue is Timestamp
+          ? createdAtValue.toDate().toLocal().toString().substring(0, 16)
+          : createdAtValue is DateTime
+          ? createdAtValue.toLocal().toString().substring(0, 16)
+          : createdAtValue?.toString() ?? '';
+      return OrderModel(
+        documentId: doc.id,
+        orderNumber: (data['orderNumber'] as String?) ?? doc.id,
+        items: items,
+        subtotal: (data['subtotal'] as num?)?.toInt() ?? 0,
+        tax: (data['tax'] as num?)?.toInt() ?? 0,
+        deliveryFee: (data['deliveryFee'] as num?)?.toInt() ?? 0,
+        discount: (data['discount'] as num?)?.toInt() ?? 0,
+        total: (data['total'] as num?)?.toInt() ?? 0,
+        paymentMethod: (data['paymentMethod'] as String?) ?? 'Cash on Delivery',
+        paymentStatus: (data['paymentStatus'] as String?) ?? 'Pending',
+        transactionRef: (data['transactionRef'] as String?) ?? '',
+        deliveryType: (data['deliveryType'] as String?) ?? 'Home Delivery',
+        address: address,
+        status: (data['status'] as String?) ?? 'Placed',
+        trackingStep: (data['trackingStep'] as num?)?.toInt() ?? 0,
+        courierName: (data['courierName'] as String?) ?? '',
+        trackingNumber: (data['trackingNumber'] as String?) ?? '',
+        createdAt: createdAt,
+      );
+    }).toList();
+    orders.value = loadedOrders;
+  } catch (error) {
+    debugPrint('Unable to load saved orders: $error');
+  }
+}
+
+OrderModel orderFromFirestoreDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  final data = doc.data() ?? const <String, dynamic>{};
+  final rawItems = (data['items'] as List<dynamic>? ?? []);
+  final items = rawItems.map((raw) {
+    final item = Map<String, dynamic>.from(raw as Map);
+    final productId = (item['productId'] as String?) ?? '';
+    final product =
+        catalogProducts.value.cast<Product?>().firstWhere(
+          (p) => p?.id == productId,
+          orElse: () => null,
+        ) ??
+        Product.fromMap({...item, 'id': productId});
+    return CartItem(
+      product: product,
+      quantity: (item['quantity'] as num?)?.toInt() ?? 1,
+      variantLabel: (item['variantKey'] as String?) ?? '',
+      unitPrice: (item['unitPrice'] as num?)?.toInt(),
+    );
+  }).toList();
+  final address = data['addressSnapshot'] is Map
+      ? ((data['addressSnapshot'] as Map)['formatted'] as String?) ?? ''
+      : '';
+  String created = '';
+  final rawCreated = data['createdAt'];
+  if (rawCreated is Timestamp) {
+    created = rawCreated.toDate().toLocal().toString().substring(0, 16);
+  } else if (rawCreated is String) {
+    created = rawCreated;
+  }
+  return OrderModel(
+    documentId: doc.id,
+    orderNumber: (data['orderNumber'] as String?) ?? doc.id,
+    items: items,
+    subtotal: (data['subtotal'] as num?)?.toInt() ?? 0,
+    tax: (data['tax'] as num?)?.toInt() ?? 0,
+    deliveryFee: (data['deliveryFee'] as num?)?.toInt() ?? 0,
+    discount: (data['discount'] as num?)?.toInt() ?? 0,
+    total: (data['total'] as num?)?.toInt() ?? 0,
+    paymentMethod: (data['paymentMethod'] as String?) ?? 'Cash on Delivery',
+    paymentStatus: (data['paymentStatus'] as String?) ?? 'Pending',
+    deliveryType: (data['deliveryType'] as String?) ?? 'Home Delivery',
+    address: address,
+    status: (data['status'] as String?) ?? 'Placed',
+    trackingStep: (data['trackingStep'] as num?)?.toInt() ?? 0,
+    courierName: (data['courierName'] as String?) ?? '',
+    trackingNumber: (data['trackingNumber'] as String?) ?? '',
+    transactionRef: (data['transactionRef'] as String?) ?? '',
+    createdAt: created,
+  );
+}
+
+final ValueNotifier<String?> adminOrdersError = ValueNotifier<String?>(null);
+StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _adminOrdersSub;
+
+final ValueNotifier<List<Map<String, dynamic>>> pendingPopupNotifications =
+    ValueNotifier<List<Map<String, dynamic>>>([]);
+final ValueNotifier<int> unreadNotificationCount = ValueNotifier<int>(0);
+StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _userNotifSub;
+
+void startUserNotificationsListener(String uid) {
+  if (Firebase.apps.isEmpty || uid.isEmpty) return;
+  _userNotifSub?.cancel();
+  _userNotifSub = _db
+      .collection('users')
+      .doc(uid)
+      .collection('notifications')
+      .where('read', isEqualTo: false)
+      .snapshots()
+      .listen((snap) {
+        unreadNotificationCount.value = snap.docs.length;
+        final pending = snap.docs
+            .where((d) => (d.data()['popupShown'] as bool?) != true)
+            .map((d) => {'id': d.id, ...d.data()})
+            .toList();
+        pendingPopupNotifications.value = pending;
+      }, onError: (_) {});
+}
+
+void stopUserNotificationsListener() {
+  _userNotifSub?.cancel();
+  _userNotifSub = null;
+  pendingPopupNotifications.value = [];
+  unreadNotificationCount.value = 0;
+}
+
+Future<void> markNotificationsPopupShown(
+  String uid,
+  List<String> notifIds, {
+  bool markRead = false,
+}) async {
+  if (Firebase.apps.isEmpty || uid.isEmpty || notifIds.isEmpty) return;
+  try {
+    final batch = _db.batch();
+    for (final id in notifIds) {
+      final ref = _db
+          .collection('users')
+          .doc(uid)
+          .collection('notifications')
+          .doc(id);
+      batch.update(ref, {
+        'popupShown': true,
+        if (markRead) 'read': true,
+      });
+    }
+    await batch.commit();
+  } catch (_) {}
+}
+
+void startAdminOrdersListener() {
+  if (Firebase.apps.isEmpty) return;
+  _adminOrdersSub?.cancel();
+  adminOrdersError.value = null;
+  _adminOrdersSub = _db
+      .collection('orders')
+      .orderBy('createdAt', descending: true)
+      .limit(100)
+      .snapshots()
+      .listen(
+        (snap) {
+          adminOrdersError.value = null;
+          orders.value = snap.docs.map(orderFromFirestoreDoc).toList();
+        },
+        onError: (Object error) {
+          adminOrdersError.value =
+              'Unable to sync orders ($error). Ensure this account has an admin/owner doc in Firestore roles/{uid}.';
+        },
+      );
+}
+
+void stopAdminOrdersListener() {
+  _adminOrdersSub?.cancel();
+  _adminOrdersSub = null;
+  adminOrdersError.value = null;
+}
+
+Future<void> loadAdminOrders() async {
+  try {
+    final snap = await _db
+        .collection('orders')
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .get();
+    adminOrdersError.value = null;
+    orders.value = snap.docs.map(orderFromFirestoreDoc).toList();
+  } catch (error) {
+    adminOrdersError.value =
+        'Unable to load orders ($error). Ensure this account has an admin/owner doc in Firestore roles/{uid}.';
+    debugPrint('Unable to load admin orders: $error');
+  }
+}
+
+Future<void> loadCatalogProducts() async {
+  try {
+    final products = await _db.collection('products').get();
+    if (products.docs.isNotEmpty) {
+      catalogProducts.value = products.docs.map((doc) {
+        final data = doc.data();
+        return Product.fromMap({...data, 'id': data['id'] ?? doc.id});
+      }).toList();
+    }
+  } catch (error) {
+    debugPrint('Unable to load catalog products: $error');
+  }
+}
+
+Future<void> loadShopCatalogMetadata() async {
+  try {
+    final settings = await _db.collection('shopSettings').doc('public').get();
+    if (settings.exists) {
+      final data = settings.data();
+      gstInclusivePricing.value =
+          (data?['gstInclusivePricing'] as bool?) ?? true;
+      freeDeliveryThreshold.value =
+          (data?['freeDeliveryThreshold'] as num?)?.toInt() ?? 999;
+      standardDeliveryFee.value =
+          (data?['standardDeliveryFee'] as num?)?.toInt() ?? 60;
+      configuredGstin.value =
+          (data?['gstin'] as String?)?.trim().isNotEmpty == true
+          ? (data?['gstin'] as String).trim()
+          : '24ABCDE1234F1Z5';
+    }
+  } catch (_) {}
+  try {
+    final categorySnap = await _db.collection('categories').get();
+    if (categorySnap.docs.isNotEmpty) {
+      appCategories.value = categorySnap.docs
+          .map((doc) => (doc.data()['name'] as String?)?.trim() ?? doc.id)
+          .where((name) => name.isNotEmpty)
+          .toSet()
+          .toList();
+    }
+  } catch (error) {
+    debugPrint('Unable to load categories: $error');
+  }
+
+  await loadCouponsIfSignedIn();
+  await loadCatalogProducts();
+}
+
+Future<void> loadCouponsIfSignedIn() async {
+  if (FirebaseAuth.instance.currentUser == null) return;
+  try {
+    final couponSnap = await _db.collection('coupons').get();
+    if (couponSnap.docs.isNotEmpty) {
+      availableCoupons.value = couponSnap.docs.map((doc) {
+        final data = doc.data();
+        return CouponModel(
+          code: (data['code'] as String?) ?? doc.id,
+          type: (data['type'] as String?) == 'flat' ? 'flat' : 'percent',
+          value: (data['value'] as num?)?.toInt() ?? 0,
+          minOrder: (data['minOrder'] as num?)?.toInt() ?? 0,
+          maxDiscount: (data['maxDiscount'] as num?)?.toInt() ?? 1000,
+          active: (data['active'] as bool?) ?? true,
+        );
+      }).toList();
+    }
+  } catch (error) {
+    debugPrint('Unable to load coupons: $error');
   }
 }
 
@@ -639,6 +987,8 @@ void clearUserShopData() {
   addresses.value = [];
   selectedAddressId.value = null;
   orders.value = [];
+  appliedCoupon.value = '';
+  recentlyViewedProducts.value = [];
 }
 
 Future<bool> addToCart(
@@ -698,7 +1048,9 @@ Future<bool> addToCartInternal(
             'variantLabel': variantLabel,
             'unitPrice': customUnitPrice ?? product.numericPrice,
           });
-    } catch (_) {}
+    } catch (_) {
+      return false;
+    }
   }
   return true;
 }
@@ -786,14 +1138,24 @@ Future<bool> toggleWishlist(Product product) async {
   return true;
 }
 
-void toggleCompare(Product product) {
+String? toggleCompare(Product product) {
   final list = List<Product>.from(compareItems.value);
   if (list.any((p) => p.id == product.id)) {
     list.removeWhere((p) => p.id == product.id);
-  } else if (list.length < 4) {
-    list.add(product);
+    compareItems.value = list;
+    return null;
   }
+  if (list.isNotEmpty &&
+      list.first.category.trim().toLowerCase() !=
+          product.category.trim().toLowerCase()) {
+    return 'Compare is only allowed between products in the same category (${list.first.category}).';
+  }
+  if (list.length >= 4) {
+    return 'You can compare up to 4 products at a time.';
+  }
+  list.add(product);
   compareItems.value = list;
+  return null;
 }
 
 int calculateCartSubtotal() {
@@ -851,9 +1213,11 @@ CheckoutTotals calculateCheckoutTotals({
   final discount = calculateCouponDiscount(subtotal, couponCode);
   const tax = 0; // Prices are GST-inclusive as configured by shop
   final deliveryFee =
-      subtotal == 0 || deliveryType == 'Store Pickup' || subtotal >= 999
+      subtotal == 0 ||
+          deliveryType == 'Store Pickup' ||
+          subtotal >= freeDeliveryThreshold.value
       ? 0
-      : 60;
+      : standardDeliveryFee.value;
   final total = (subtotal - discount + deliveryFee).clamp(0, 1 << 30);
   return CheckoutTotals(
     subtotal: subtotal,
@@ -1001,6 +1365,111 @@ bool updateOrderStatus(
   return updated;
 }
 
+String normalizeOrderStatus(String status) {
+  switch (status) {
+    case 'Placed':
+    case 'Confirmed':
+    case 'Packed':
+    case 'Dispatched':
+    case 'Out for Delivery':
+    case 'Active':
+      return 'Active';
+    case 'Delivered':
+    case 'Completed':
+      return 'Completed';
+    case 'Cancelled':
+      return 'Cancelled';
+    case 'Return Requested':
+    case 'Returned':
+      return 'Returned';
+    default:
+      return 'Active';
+  }
+}
+
+int _trackingStepForStatus(String status) {
+  switch (status) {
+    case 'Confirmed':
+      return 1;
+    case 'Packed':
+      return 2;
+    case 'Dispatched':
+    case 'Out for Delivery':
+      return 3;
+    case 'Delivered':
+    case 'Return Requested':
+    case 'Returned':
+      return 4;
+    default:
+      return 0;
+  }
+}
+
+Future<String?> transitionOrderStatus({
+  required String documentId,
+  required String targetStatus,
+  String reason = '',
+}) async {
+  if (documentId.isEmpty) return 'Order reference is missing.';
+  try {
+    await FirebaseFunctions.instance
+        .httpsCallable('transitionOrderStatus')
+        .call({
+          'orderId': documentId,
+          'targetStatus': targetStatus,
+          'reason': reason,
+        });
+    return null;
+  } on FirebaseFunctionsException catch (error) {
+    final fallbackCodes = {'internal', 'unavailable', 'not-found', 'unimplemented'};
+    if (!fallbackCodes.contains(error.code)) {
+      return error.message ?? 'Unable to update order status.';
+    }
+    try {
+      final orderRef = _db.collection('orders').doc(documentId);
+      final orderSnap = await orderRef.get();
+      final orderData = orderSnap.data() ?? <String, dynamic>{};
+      final customerUid = (orderData['userId'] as String?) ?? '';
+      final orderNumber = (orderData['orderNumber'] as String?) ?? documentId;
+
+      final update = <String, dynamic>{
+        'status': targetStatus,
+        'trackingStep': _trackingStepForStatus(targetStatus),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (targetStatus == 'Cancelled' && reason.isNotEmpty) {
+        update['cancelReason'] = reason;
+      } else if (targetStatus == 'Return Requested' && reason.isNotEmpty) {
+        update['returnReason'] = reason;
+      }
+      await orderRef.update(update);
+
+      if (customerUid.isNotEmpty) {
+        await _db
+            .collection('users')
+            .doc(customerUid)
+            .collection('notifications')
+            .add({
+              'title': 'Order $orderNumber $targetStatus',
+              'body':
+                  'Your order #$orderNumber status has been updated to $targetStatus.',
+              'type': 'order_status',
+              'orderId': documentId,
+              'orderNumber': orderNumber,
+              'read': false,
+              'popupShown': false,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+      }
+      return null;
+    } catch (e) {
+      return 'Unable to update order status: $e';
+    }
+  } catch (_) {
+    return 'Unable to update order status.';
+  }
+}
+
 class ProductReview {
   final String id;
   final String productId;
@@ -1019,24 +1488,46 @@ class ProductReview {
   });
 }
 
-final ValueNotifier<List<ProductReview>> productReviews = ValueNotifier<List<ProductReview>>([
-  const ProductReview(
-    id: 'rev_1',
-    productId: 'wire_90m',
-    userName: 'Rajesh Patel',
-    rating: 5,
-    comment: 'Genuine Havells copper wire. Fast delivery and great quality.',
-    date: '10 Dec, 2026',
-  ),
-  const ProductReview(
-    id: 'rev_2',
-    productId: 'wire_90m',
-    userName: 'Neha Shah',
-    rating: 4,
-    comment: 'Good insulation and neat 90m coil packaging.',
-    date: '08 Dec, 2026',
-  ),
-]);
+final ValueNotifier<List<ProductReview>> productReviews =
+    ValueNotifier<List<ProductReview>>([
+      const ProductReview(
+        id: 'rev_1',
+        productId: 'wire_90m',
+        userName: 'Rajesh Patel',
+        rating: 5,
+        comment:
+            'Genuine Havells copper wire. Fast delivery and great quality.',
+        date: '10 Dec, 2026',
+      ),
+      const ProductReview(
+        id: 'rev_2',
+        productId: 'wire_90m',
+        userName: 'Neha Shah',
+        rating: 4,
+        comment: 'Good insulation and neat 90m coil packaging.',
+        date: '08 Dec, 2026',
+      ),
+    ]);
+
+Future<void> loadProductReviews() async {
+  try {
+    final snap = await _db.collection('reviews').get();
+    if (snap.docs.isEmpty) return;
+    productReviews.value = snap.docs.map((doc) {
+      final data = doc.data();
+      return ProductReview(
+        id: doc.id,
+        productId: (data['productId'] as String?) ?? '',
+        userName: (data['userName'] as String?) ?? 'Verified Customer',
+        rating: (data['rating'] as num?)?.toInt() ?? 5,
+        comment: (data['comment'] as String?) ?? '',
+        date: (data['date'] as String?) ?? '',
+      );
+    }).toList();
+  } catch (error) {
+    debugPrint('Unable to load reviews: $error');
+  }
+}
 
 bool hasUserPurchasedProduct(String productId) {
   return orders.value.any(

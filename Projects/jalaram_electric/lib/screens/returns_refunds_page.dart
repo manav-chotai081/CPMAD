@@ -17,7 +17,6 @@ class _ReturnsRefundsPageState extends State<ReturnsRefundsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('Returns & Refunds')),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -70,12 +69,22 @@ class _ReturnsRefundsPageState extends State<ReturnsRefundsPage> {
           SizedBox(
             height: 48,
             child: ElevatedButton(
-              onPressed: () {
-                updateOrderStatus(
-                  widget.order.orderNumber,
-                  status: 'Returned',
-                  paymentStatus: 'Refund Processing',
+              onPressed: () async {
+                final error = await transitionOrderStatus(
+                  documentId: widget.order.documentId,
+                  targetStatus: 'Return Requested',
+                  reason: '$_reason — $_condition',
                 );
+                if (!context.mounted) return;
+                if (error != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(error),
+                      backgroundColor: Colors.red.shade700,
+                    ),
+                  );
+                  return;
+                }
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Return request submitted!'),

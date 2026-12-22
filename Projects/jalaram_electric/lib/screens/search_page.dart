@@ -23,12 +23,27 @@ class _SearchPageState extends State<SearchPage> {
   List<Product> get _results {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return [];
-    return sampleProducts.where((p) {
+    return catalogProducts.value.where((p) {
       return p.title.toLowerCase().contains(q) ||
           p.category.toLowerCase().contains(q) ||
           p.brand.toLowerCase().contains(q) ||
           p.sku.toLowerCase().contains(q);
     }).toList();
+  }
+
+  List<Product> get _suggestions {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return [];
+    return catalogProducts.value
+        .where(
+          (p) =>
+              p.title.toLowerCase().contains(q) ||
+              p.brand.toLowerCase().contains(q) ||
+              p.category.toLowerCase().contains(q) ||
+              p.sku.toLowerCase().contains(q),
+        )
+        .take(6)
+        .toList();
   }
 
   void _runSearch(String text) {
@@ -42,8 +57,8 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final results = _results;
+    final suggestions = _suggestions;
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
         title: TextField(
           controller: _controller,
@@ -119,38 +134,77 @@ class _SearchPageState extends State<SearchPage> {
                 style: TextStyle(color: navyBlue),
               ),
             )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: results.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final p = results[index];
-                return ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: navyBlue.withValues(alpha: 0.2)),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: suggestions.isEmpty ? 0 : 74,
+                  child: suggestions.isEmpty
+                      ? null
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: suggestions.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final p = suggestions[index];
+                            return ActionChip(
+                              label: Text(p.title),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ProductDetailPage(product: p),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: results.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final p = results[index];
+                      return ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: navyBlue.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        leading: Image.network(
+                          p.imageUrl,
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.electrical_services,
+                            color: navyBlue,
+                          ),
+                        ),
+                        title: Text(
+                          p.title,
+                          style: const TextStyle(color: navyBlue),
+                        ),
+                        subtitle: Text(
+                          '${p.brand} • ${p.price}',
+                          style: TextStyle(
+                            color: navyBlue.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProductDetailPage(product: p),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  leading: Image.network(
-                    p.imageUrl,
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const Icon(Icons.electrical_services, color: navyBlue),
-                  ),
-                  title: Text(p.title, style: const TextStyle(color: navyBlue)),
-                  subtitle: Text(
-                    '${p.brand} • ${p.price}',
-                    style: TextStyle(color: navyBlue.withValues(alpha: 0.7)),
-                  ),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProductDetailPage(product: p),
-                    ),
-                  ),
-                );
-              },
+                ),
+              ],
             ),
     );
   }

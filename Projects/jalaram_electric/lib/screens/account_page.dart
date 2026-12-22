@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/app_settings.dart';
 import '../services/auth_state.dart';
 
 class AccountPage extends StatelessWidget {
@@ -8,9 +9,9 @@ class AccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('My Account')),
+      appBar: AppBar(title: Text(tr('my_account'))),
       body: ValueListenableBuilder<UserAccount?>(
         valueListenable: currentUser,
         builder: (context, user, _) {
@@ -30,7 +31,6 @@ class AccountPage extends StatelessWidget {
                     const Text(
                       'No user signed in',
                       style: TextStyle(
-                        color: navyBlue,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -39,12 +39,12 @@ class AccountPage extends StatelessWidget {
                     Text(
                       'Sign in or sign up to view your account details.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: navyBlue.withValues(alpha: 0.7)),
+                      style: TextStyle(color: cs.onSurface.withValues(alpha: 0.7)),
                     ),
                     const SizedBox(height: 20),
                     ElevatedButton(
                       onPressed: () => Navigator.pushNamed(context, '/signin'),
-                      child: const Text('Sign In / Up'),
+                      child: Text(tr('sign_in_up')),
                     ),
                   ],
                 ),
@@ -59,9 +59,9 @@ class AccountPage extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 460),
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: cs.onSurface.withValues(alpha: 0.14)),
                   boxShadow: [
                     BoxShadow(
                       color: navyBlue.withValues(alpha: 0.06),
@@ -176,21 +176,122 @@ class AccountPage extends StatelessWidget {
                       label: 'Customer Type',
                       value: user.customerType,
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: appThemeMode,
+                      builder: (context, mode, _) {
+                        final isDark = mode == ThemeMode.dark;
+                        return Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: navyBlue.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: SwitchListTile(
+                            secondary: Icon(
+                              isDark
+                                  ? Icons.dark_mode_outlined
+                                  : Icons.light_mode_outlined,
+                              color: cs.onSurface,
+                            ),
+                            title: Text(
+                              isDark ? tr('dark_mode') : tr('light_mode'),
+                              style: TextStyle(
+                                color: cs.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              isDark
+                                  ? 'Switch to Light Mode'
+                                  : 'Switch to Dark Mode',
+                              style: TextStyle(
+                                color: cs.onSurface.withValues(alpha: 0.65),
+                                fontSize: 12,
+                              ),
+                            ),
+                            value: isDark,
+                            onChanged: (v) {
+                              appThemeMode.value =
+                                  v ? ThemeMode.dark : ThemeMode.light;
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    ValueListenableBuilder<String>(
+                      valueListenable: appLanguage,
+                      builder: (context, lang, _) {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: navyBlue.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.language, color: cs.onSurface),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  tr('language'),
+                                  style: TextStyle(
+                                    color: cs.onSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              DropdownButton<String>(
+                                value: lang,
+                                underline: const SizedBox.shrink(),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'English',
+                                    child: Text('English'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'Gujarati',
+                                    child: Text('ગુજરાતી (Gujarati)'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'Hindi',
+                                    child: Text('हिन्दी (Hindi)'),
+                                  ),
+                                ],
+                                onChanged: (val) {
+                                  if (val != null) appLanguage.value = val;
+                                },
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
                     SizedBox(
                       height: 48,
                       child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: navyBlue,
-                          side: const BorderSide(color: navyBlue),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
                         onPressed: () =>
                             Navigator.pushNamed(context, '/edit-profile'),
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Edit Profile'),
+                        label: Text(tr('edit_profile')),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            Navigator.pushNamed(context, '/refund-status'),
+                        icon: const Icon(Icons.assignment_return_outlined),
+                        label: Text(tr('refund_status')),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -207,7 +308,7 @@ class AccountPage extends StatelessWidget {
                           );
                         },
                         icon: const Icon(Icons.logout),
-                        label: const Text('Sign Out'),
+                        label: Text(tr('sign_out')),
                       ),
                     ),
                   ],
@@ -234,28 +335,28 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const navyBlue = Color(0xFF001F54);
+    final cs = Theme.of(context).colorScheme;
     return Card(
-      color: Colors.white,
+      color: Theme.of(context).cardColor,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: navyBlue.withValues(alpha: 0.2)),
+        side: BorderSide(color: cs.onSurface.withValues(alpha: 0.16)),
       ),
       child: ListTile(
-        leading: Icon(icon, color: navyBlue),
+        leading: Icon(icon, color: cs.onSurface),
         title: Text(
           label,
           style: TextStyle(
-            color: navyBlue.withValues(alpha: 0.7),
+            color: cs.onSurface.withValues(alpha: 0.7),
             fontSize: 12,
           ),
         ),
         subtitle: Text(
           value,
-          style: const TextStyle(
-            color: navyBlue,
+          style: TextStyle(
+            color: cs.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: 15,
           ),

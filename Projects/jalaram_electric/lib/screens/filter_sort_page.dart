@@ -17,7 +17,6 @@ class _FilterSortPageState extends State<FilterSortPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(title: const Text('Filter & Sort')),
       body: ListView(
         padding: const EdgeInsets.all(16),

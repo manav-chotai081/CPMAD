@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/shop_state.dart';
+import '../theme/app_theme.dart';
 
-class ProductCard extends StatelessWidget {
+class ProductCard extends StatefulWidget {
   final Product? product;
   final String title;
   final String imageUrl;
@@ -33,32 +34,62 @@ class ProductCard extends StatelessWidget {
     this.onTap,
   });
 
-  static const Color navyBlue = Color(0xFF001F54);
+  @override
+  State<ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<ProductCard> {
+  static const Color navyBlue = AppColors.navyBlue;
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final product = widget.product;
+    final title = widget.title;
+    final imageUrl = widget.imageUrl;
+    final badge = widget.badge;
+    final rating = widget.rating;
+    final reviews = widget.reviews;
+    final boughtText = widget.boughtText;
+    final price = widget.price;
+    final mrp = widget.mrp;
+    final discount = widget.discount;
+    final deliveryText = widget.deliveryText;
+    final onAddToCart = widget.onAddToCart;
+    final onTap = widget.onTap;
+
     final inStock = product?.inStock ?? true;
     final isLow = product?.isLowStock ?? false;
 
     return Semantics(
       button: true,
       label: '$title, $price',
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 210,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: navyBlue.withValues(alpha: 0.15)),
-            boxShadow: [
-              BoxShadow(
-                color: navyBlue.withValues(alpha: 0.05),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 210,
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _hovered
+                    ? AppColors.electricBlue.withValues(alpha: 0.65)
+                    : cs.onSurface.withValues(alpha: 0.14),
+                width: _hovered ? 1.4 : 1.0,
               ),
-            ],
-          ),
+              boxShadow: [
+                BoxShadow(
+                  color: navyBlue.withValues(alpha: _hovered ? 0.12 : 0.05),
+                  blurRadius: _hovered ? 14 : 6,
+                  offset: Offset(0, _hovered ? 5 : 2),
+                ),
+              ],
+            ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -100,7 +131,7 @@ class ProductCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          badge!,
+                          badge,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -117,7 +148,7 @@ class ProductCard extends StatelessWidget {
                         valueListenable: wishlistItems,
                         builder: (context, items, _) {
                           final wishlisted = items.any(
-                            (p) => p.id == product!.id,
+                            (p) => p.id == product.id,
                           );
                           return CircleAvatar(
                             radius: 16,
@@ -137,7 +168,7 @@ class ProductCard extends StatelessWidget {
                                     : navyBlue,
                               ),
                               onPressed: () async {
-                                final ok = await toggleWishlist(product!);
+                                final ok = await toggleWishlist(product);
                                 if (!context.mounted) return;
                                 if (!ok) {
                                   ScaffoldMessenger.of(context).showSnackBar(
@@ -183,8 +214,8 @@ class ProductCard extends StatelessWidget {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: navyBlue,
+                        style: TextStyle(
+                          color: cs.onSurface,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
@@ -195,8 +226,8 @@ class ProductCard extends StatelessWidget {
                         children: [
                           Text(
                             rating.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: navyBlue,
+                            style: TextStyle(
+                              color: cs.onSurface,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -209,7 +240,7 @@ class ProductCard extends StatelessWidget {
                               '($reviews)',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: navyBlue.withValues(alpha: 0.65),
+                                color: cs.onSurface.withValues(alpha: 0.65),
                                 fontSize: 11,
                               ),
                             ),
@@ -227,10 +258,10 @@ class ProductCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: !inStock
-                              ? Colors.red.shade700
+                              ? Colors.red.shade400
                               : (isLow
-                                    ? Colors.orange.shade800
-                                    : navyBlue.withValues(alpha: 0.65)),
+                                    ? Colors.orange.shade400
+                                    : cs.onSurface.withValues(alpha: 0.68)),
                           fontSize: 11,
                           fontWeight: !inStock || isLow
                               ? FontWeight.w600
@@ -245,8 +276,8 @@ class ProductCard extends StatelessWidget {
                         children: [
                           Text(
                             price,
-                            style: const TextStyle(
-                              color: navyBlue,
+                            style: TextStyle(
+                              color: cs.onSurface,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -254,7 +285,7 @@ class ProductCard extends StatelessWidget {
                           Text(
                             mrp,
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: cs.onSurface.withValues(alpha: 0.55),
                               fontSize: 11,
                               decoration: TextDecoration.lineThrough,
                             ),
@@ -262,7 +293,10 @@ class ProductCard extends StatelessWidget {
                           Text(
                             '($discount off)',
                             style: TextStyle(
-                              color: Colors.green.shade700,
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.green.shade400
+                                  : Colors.green.shade700,
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),
@@ -275,7 +309,7 @@ class ProductCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: navyBlue.withValues(alpha: 0.8),
+                          color: cs.onSurface.withValues(alpha: 0.78),
                           fontSize: 11,
                         ),
                       ),
@@ -286,8 +320,6 @@ class ProductCard extends StatelessWidget {
                         child: ElevatedButton(
                           onPressed: inStock ? onAddToCart : null,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: navyBlue,
-                            foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
                             ),
@@ -309,6 +341,7 @@ class ProductCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

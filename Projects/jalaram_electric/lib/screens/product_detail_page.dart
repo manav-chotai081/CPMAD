@@ -41,21 +41,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   bool get _isWire => widget.product.category == 'Wires & Cables';
 
   String _formatPrice(String rawPrice, double factor) {
-    final numeric = int.tryParse(rawPrice.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    final numeric =
+        int.tryParse(rawPrice.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
     final adjusted = (numeric * factor).round();
     return '₹$adjusted';
   }
 
   String get _displayPrice {
     if (!_isWire) return widget.product.price;
-    final factor = (_gaugeMultiplier[_selectedGauge] ?? 1.0) *
+    final factor =
+        (_gaugeMultiplier[_selectedGauge] ?? 1.0) *
         (_coreMultiplier[_selectedCore] ?? 1.0);
     return _formatPrice(widget.product.price, factor);
   }
 
   String get _displayMrp {
     if (!_isWire) return widget.product.mrp;
-    final factor = (_gaugeMultiplier[_selectedGauge] ?? 1.0) *
+    final factor =
+        (_gaugeMultiplier[_selectedGauge] ?? 1.0) *
         (_coreMultiplier[_selectedCore] ?? 1.0);
     return _formatPrice(widget.product.mrp, factor);
   }
@@ -63,6 +66,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   @override
   void initState() {
     super.initState();
+    recordProductView(widget.product);
+    recentlyViewed.value = [
+      widget.product,
+      ...recentlyViewed.value.where((p) => p.id != widget.product.id).take(9),
+    ];
     if (widget.product.images.length > 1) {
       _autoScrollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
         if (!mounted) return;
@@ -124,12 +132,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   bottom: 0,
                   child: Center(
                     child: IconButton(
-                      icon: const Icon(Icons.chevron_left, color: Colors.white, size: 40),
+                      icon: const Icon(
+                        Icons.chevron_left,
+                        color: Colors.white,
+                        size: 40,
+                      ),
                       onPressed: activeIndex > 0
                           ? () => controller.previousPage(
-                                duration: const Duration(milliseconds: 250),
-                                curve: Curves.easeInOut,
-                              )
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeInOut,
+                            )
                           : null,
                     ),
                   ),
@@ -140,12 +152,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   bottom: 0,
                   child: Center(
                     child: IconButton(
-                      icon: const Icon(Icons.chevron_right, color: Colors.white, size: 40),
+                      icon: const Icon(
+                        Icons.chevron_right,
+                        color: Colors.white,
+                        size: 40,
+                      ),
                       onPressed: activeIndex < images.length - 1
                           ? () => controller.nextPage(
-                                duration: const Duration(milliseconds: 250),
-                                curve: Curves.easeInOut,
-                              )
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeInOut,
+                            )
                           : null,
                     ),
                   ),
@@ -169,7 +185,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Future<void> _handleAddToCart({required bool goToCheckout}) async {
     final product = widget.product;
     final variant = _isWire ? '$_selectedGauge mm / $_selectedCore Core' : '';
-    final priceInt = int.tryParse(_displayPrice.replaceAll(RegExp(r'[^0-9]'), ''));
+    final priceInt = int.tryParse(
+      _displayPrice.replaceAll(RegExp(r'[^0-9]'), ''),
+    );
     final added = await addToCart(
       product,
       variantLabel: variant,
@@ -225,7 +243,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         product.images[index],
                         fit: BoxFit.contain,
                         errorBuilder: (_, _, _) => const Center(
-                          child: Icon(Icons.electrical_services, size: 72, color: navyBlue),
+                          child: Icon(
+                            Icons.electrical_services,
+                            size: 72,
+                            color: navyBlue,
+                          ),
                         ),
                       ),
                     ),
@@ -237,14 +259,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   top: 12,
                   left: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: navyBlue,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       product.badge!,
-                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -258,7 +287,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       backgroundColor: Colors.white,
                       child: IconButton(
                         tooltip: 'Expand image',
-                        icon: const Icon(Icons.open_in_full, size: 18, color: navyBlue),
+                        icon: const Icon(
+                          Icons.open_in_full,
+                          size: 18,
+                          color: navyBlue,
+                        ),
                         onPressed: () => _openFullScreenImage(_currentPage),
                       ),
                     ),
@@ -270,10 +303,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         return CircleAvatar(
                           backgroundColor: Colors.white,
                           child: IconButton(
-                            tooltip: wishlisted ? 'Remove from wishlist' : 'Add to wishlist',
+                            tooltip: wishlisted
+                                ? 'Remove from wishlist'
+                                : 'Add to wishlist',
                             icon: Icon(
-                              wishlisted ? Icons.favorite : Icons.favorite_border,
-                              color: wishlisted ? Colors.red.shade600 : navyBlue,
+                              wishlisted
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: wishlisted
+                                  ? Colors.red.shade600
+                                  : navyBlue,
                             ),
                             onPressed: () async {
                               final ok = await toggleWishlist(product);
@@ -291,7 +330,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    wishlisted ? 'Removed from wishlist' : 'Added to wishlist',
+                                    wishlisted
+                                        ? 'Removed from wishlist'
+                                        : 'Added to wishlist',
                                   ),
                                   backgroundColor: navyBlue,
                                   duration: const Duration(seconds: 1),
@@ -312,7 +353,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         Center(
           child: Text(
             '${_currentPage + 1} of ${product.images.length}',
-            style: TextStyle(color: navyBlue.withValues(alpha: 0.7), fontSize: 12),
+            style: TextStyle(
+              color: navyBlue.withValues(alpha: 0.7),
+              fontSize: 12,
+            ),
           ),
         ),
         if (product.images.length > 1) ...[
@@ -338,14 +382,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: selected ? navyBlue : navyBlue.withValues(alpha: 0.2),
+                        color: selected
+                            ? navyBlue
+                            : navyBlue.withValues(alpha: 0.2),
                         width: selected ? 2 : 1,
                       ),
                     ),
                     child: Image.network(
                       product.images[index],
                       fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(Icons.electrical_services, color: navyBlue, size: 22),
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.electrical_services,
+                        color: navyBlue,
+                        size: 22,
+                      ),
                     ),
                   ),
                 );
@@ -356,12 +406,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         const SizedBox(height: 24),
         const Text(
           'Overview',
-          style: TextStyle(color: navyBlue, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: navyBlue,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
           product.description,
-          style: TextStyle(color: navyBlue.withValues(alpha: 0.85), fontSize: 14, height: 1.5),
+          style: TextStyle(
+            color: navyBlue.withValues(alpha: 0.85),
+            fontSize: 14,
+            height: 1.5,
+          ),
         ),
         if (_showMoreDetails) ...[
           const SizedBox(height: 12),
@@ -376,30 +434,45 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Category: ${product.category}', style: const TextStyle(color: navyBlue, fontSize: 13)),
+                Text(
+                  'Category: ${product.category}',
+                  style: const TextStyle(color: navyBlue, fontSize: 13),
+                ),
                 const SizedBox(height: 4),
-                Text('Brand: ${product.brand} • SKU: ${product.sku}',
-                    style: const TextStyle(color: navyBlue, fontSize: 13)),
+                Text(
+                  'Brand: ${product.brand} • SKU: ${product.sku}',
+                  style: const TextStyle(color: navyBlue, fontSize: 13),
+                ),
                 ...product.specs.entries.map(
                   (e) => Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('${e.key}: ${e.value}',
-                        style: const TextStyle(color: navyBlue, fontSize: 13)),
+                    child: Text(
+                      '${e.key}: ${e.value}',
+                      style: const TextStyle(color: navyBlue, fontSize: 13),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text('Warranty: 1 Year Manufacturer Warranty',
-                    style: TextStyle(color: navyBlue, fontSize: 13)),
+                const Text(
+                  'Warranty: 1 Year Manufacturer Warranty',
+                  style: TextStyle(color: navyBlue, fontSize: 13),
+                ),
               ],
             ),
           ),
         ],
         TextButton.icon(
           onPressed: () => setState(() => _showMoreDetails = !_showMoreDetails),
-          icon: Icon(_showMoreDetails ? Icons.expand_less : Icons.expand_more, color: navyBlue),
+          icon: Icon(
+            _showMoreDetails ? Icons.expand_less : Icons.expand_more,
+            color: navyBlue,
+          ),
           label: Text(
             _showMoreDetails ? 'Less Details' : 'More Details',
-            style: const TextStyle(color: navyBlue, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              color: navyBlue,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],
@@ -412,7 +485,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       children: [
         Text(
           'SAVE ${product.discount}',
-          style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.bold, fontSize: 12),
+          style: TextStyle(
+            color: Colors.red.shade700,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
         ),
         const SizedBox(height: 4),
         Row(
@@ -421,7 +498,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           children: [
             Text(
               _displayPrice,
-              style: const TextStyle(color: navyBlue, fontSize: 30, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                color: navyBlue,
+                fontSize: 30,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(width: 10),
             Text(
@@ -437,18 +518,28 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         const SizedBox(height: 6),
         Text(
           product.inStock
-              ? (product.isLowStock ? 'Low Stock (${product.stockQty} left)' : 'In Stock (${product.stockQty})')
+              ? (product.isLowStock
+                    ? 'Low Stock (${product.stockQty} left)'
+                    : 'In Stock (${product.stockQty})')
               : 'Out of Stock',
           style: TextStyle(
-            color: product.inStock ? Colors.green.shade700 : Colors.red.shade700,
+            color: product.inStock
+                ? Colors.green.shade700
+                : Colors.red.shade700,
             fontWeight: FontWeight.bold,
             fontSize: 13,
           ),
         ),
         if (_isWire) ...[
           const SizedBox(height: 16),
-          Text('Wire Gauge: $_selectedGauge sq. mm',
-              style: const TextStyle(color: navyBlue, fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            'Wire Gauge: $_selectedGauge sq. mm',
+            style: const TextStyle(
+              color: navyBlue,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -460,15 +551,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 selected: selected,
                 selectedColor: navyBlue,
                 backgroundColor: Colors.white,
-                labelStyle: TextStyle(color: selected ? Colors.white : navyBlue, fontWeight: FontWeight.w600),
+                labelStyle: TextStyle(
+                  color: selected ? Colors.white : navyBlue,
+                  fontWeight: FontWeight.w600,
+                ),
                 side: const BorderSide(color: navyBlue),
                 onSelected: (_) => setState(() => _selectedGauge = g),
               );
             }).toList(),
           ),
           const SizedBox(height: 12),
-          Text('Core: $_selectedCore Core',
-              style: const TextStyle(color: navyBlue, fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            'Core: $_selectedCore Core',
+            style: const TextStyle(
+              color: navyBlue,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -480,7 +580,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 selected: selected,
                 selectedColor: navyBlue,
                 backgroundColor: Colors.white,
-                labelStyle: TextStyle(color: selected ? Colors.white : navyBlue, fontWeight: FontWeight.w600),
+                labelStyle: TextStyle(
+                  color: selected ? Colors.white : navyBlue,
+                  fontWeight: FontWeight.w600,
+                ),
                 side: const BorderSide(color: navyBlue),
                 onSelected: (_) => setState(() => _selectedCore = c),
               );
@@ -501,7 +604,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               SizedBox(
                 height: 46,
                 child: ElevatedButton.icon(
-                  onPressed: product.inStock ? () => _handleAddToCart(goToCheckout: false) : null,
+                  onPressed: product.inStock
+                      ? () => _handleAddToCart(goToCheckout: false)
+                      : null,
                   icon: const Icon(Icons.shopping_cart_outlined),
                   label: Text(product.inStock ? 'Add to Cart' : 'Out of Stock'),
                 ),
@@ -514,7 +619,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     foregroundColor: navyBlue,
                     side: const BorderSide(color: navyBlue),
                   ),
-                  onPressed: product.inStock ? () => _handleAddToCart(goToCheckout: true) : null,
+                  onPressed: product.inStock
+                      ? () => _handleAddToCart(goToCheckout: true)
+                      : null,
                   icon: const Icon(Icons.flash_on),
                   label: const Text('Buy Now'),
                 ),
@@ -527,7 +634,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   Expanded(
                     child: Text(
                       'Sold and shipped by Jalaram Electric',
-                      style: TextStyle(color: navyBlue, fontSize: 12, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        color: navyBlue,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -535,12 +646,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(Icons.local_shipping_outlined, size: 18, color: navyBlue),
+                  const Icon(
+                    Icons.local_shipping_outlined,
+                    size: 18,
+                    color: navyBlue,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Scheduled Delivery • ${product.deliveryText}',
-                      style: TextStyle(color: navyBlue.withValues(alpha: 0.8), fontSize: 12),
+                      style: TextStyle(
+                        color: navyBlue.withValues(alpha: 0.8),
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
@@ -548,12 +666,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.store_mall_directory_outlined, size: 18, color: navyBlue),
+                  const Icon(
+                    Icons.store_mall_directory_outlined,
+                    size: 18,
+                    color: navyBlue,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Available for free store pickup',
-                      style: TextStyle(color: navyBlue.withValues(alpha: 0.8), fontSize: 12),
+                      style: TextStyle(
+                        color: navyBlue.withValues(alpha: 0.8),
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
@@ -565,7 +690,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: navyBlue),
           onPressed: () {
-            toggleCompare(product);
+            final isAlready = compareItems.value.any((p) => p.id == product.id);
+            if (!isAlready) {
+              final err = toggleCompare(product);
+              if (err != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(err),
+                    backgroundColor: Colors.red.shade700,
+                  ),
+                );
+                return;
+              }
+            }
             Navigator.pushNamed(context, '/compare');
           },
           icon: const Icon(Icons.compare_arrows, size: 18),
@@ -580,7 +717,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final product = widget.product;
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(product.category),
         actions: [
@@ -604,12 +740,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               children: [
                 Text(
                   'Home  >  ${product.category}  >  ${product.subcategory}  >  Product Details',
-                  style: TextStyle(color: navyBlue.withValues(alpha: 0.65), fontSize: 12),
+                  style: TextStyle(
+                    color: navyBlue.withValues(alpha: 0.65),
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   product.title,
-                  style: const TextStyle(color: navyBlue, fontSize: 22, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    color: navyBlue,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -624,14 +767,28 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         const SizedBox(width: 4),
                         Text(
                           '${product.rating} (${product.reviews} Reviews)',
-                          style: const TextStyle(color: navyBlue, fontWeight: FontWeight.w600, fontSize: 13),
+                          style: const TextStyle(
+                            color: navyBlue,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ),
-                    Text('Model: ${product.sku}',
-                        style: TextStyle(color: navyBlue.withValues(alpha: 0.75), fontSize: 13)),
-                    Text('Brand: ${product.brand}',
-                        style: TextStyle(color: navyBlue.withValues(alpha: 0.75), fontSize: 13)),
+                    Text(
+                      'Model: ${product.sku}',
+                      style: TextStyle(
+                        color: navyBlue.withValues(alpha: 0.75),
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      'Brand: ${product.brand}',
+                      style: TextStyle(
+                        color: navyBlue.withValues(alpha: 0.75),
+                        fontSize: 13,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -641,9 +798,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(flex: 6, child: _buildLeftGalleryAndOverview(product)),
+                          Expanded(
+                            flex: 6,
+                            child: _buildLeftGalleryAndOverview(product),
+                          ),
                           const SizedBox(width: 28),
-                          Expanded(flex: 4, child: _buildRightBuyColumn(product)),
+                          Expanded(
+                            flex: 4,
+                            child: _buildRightBuyColumn(product),
+                          ),
                         ],
                       );
                     }
@@ -657,6 +820,188 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     );
                   },
                 ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Related Products',
+                  style: TextStyle(
+                    color: navyBlue,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ValueListenableBuilder<List<Product>>(
+                  valueListenable: catalogProducts,
+                  builder: (context, all, _) {
+                    final related = all
+                        .where(
+                          (p) =>
+                              !p.archived &&
+                              p.id != product.id &&
+                              p.category == product.category,
+                        )
+                        .take(6)
+                        .toList();
+                    if (related.isEmpty) {
+                      return const Text(
+                        'No related products found in this category.',
+                        style: TextStyle(color: Colors.grey),
+                      );
+                    }
+                    return SizedBox(
+                      height: 180,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: related.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (context, index) {
+                          final item = related[index];
+                          return SizedBox(
+                            width: 160,
+                            child: Card(
+                              child: InkWell(
+                                onTap: () => Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ProductDetailPage(product: item),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Center(
+                                          child: Image.network(
+                                            item.imageUrl,
+                                            fit: BoxFit.contain,
+                                            errorBuilder: (_, _, _) =>
+                                                const Icon(
+                                                  Icons.bolt,
+                                                  color: navyBlue,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        item.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: navyBlue,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      Text(
+                                        item.price,
+                                        style: const TextStyle(
+                                          color: navyBlue,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Recently Viewed',
+                  style: TextStyle(
+                    color: navyBlue,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ValueListenableBuilder<List<Product>>(
+                  valueListenable: recentlyViewed,
+                  builder: (context, viewed, _) {
+                    final items = viewed
+                        .where((p) => p.id != product.id)
+                        .take(6)
+                        .toList();
+                    if (items.isEmpty) {
+                      return const Text(
+                        'Products you view will appear here.',
+                        style: TextStyle(color: Colors.grey),
+                      );
+                    }
+                    return SizedBox(
+                      height: 180,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return SizedBox(
+                            width: 160,
+                            child: Card(
+                              child: InkWell(
+                                onTap: () => Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ProductDetailPage(product: item),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Center(
+                                          child: Image.network(
+                                            item.imageUrl,
+                                            fit: BoxFit.contain,
+                                            errorBuilder: (_, _, _) =>
+                                                const Icon(
+                                                  Icons.electrical_services,
+                                                  color: navyBlue,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        item.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: navyBlue,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        item.price,
+                                        style: const TextStyle(color: navyBlue),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
                 ProductReviewsSection(product: product),
               ],
             ),
